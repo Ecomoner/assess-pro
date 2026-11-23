@@ -178,6 +178,10 @@ public interface TestAttemptRepository extends JpaRepository<TestAttempt, Long> 
     @Query("SELECT ta.id, ta.test.id FROM TestAttempt ta WHERE ta.id IN :ids")
     List<Object[]> findRawTestIdsByAttemptIds(@Param("ids") Set<Long> ids);
 
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select a from TestAttempt a where a.id = :id")
+    Optional<TestAttempt> findByIdForUpdate(@Param("id") Long id);
+
     default Map<Long, Long> findTestIdsByAttemptIds(Set<Long> ids) {
         return findRawTestIdsByAttemptIds(ids).stream()
                 .collect(Collectors.toMap(

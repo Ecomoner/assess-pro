@@ -7,6 +7,10 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Optional;
+
 public interface AnswerOptionRepository extends JpaRepository<AnswerOption,Long> {
+
+    Optional<AnswerOption> findByIdAndQuestionId(Long id, Long questionId);
 
 }

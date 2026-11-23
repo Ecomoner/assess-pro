@@ -163,7 +163,6 @@ class TesterControllerTest {
                 .andExpect(redirectedUrl("/tester/attempt/" + TEST_ATTEMPT_ID));
 
         verify(metricsService).incrementTestsStarted();
-        verify(metricsService).incrementActiveUsers();
     }
 
     @Test
@@ -285,7 +284,6 @@ class TesterControllerTest {
 
         verify(testPassingService).finishTestAndGetResults(eq(TEST_ATTEMPT_ID), eq(TEST_USERNAME));
         verify(metricsService).incrementTestsCompleted();
-        verify(metricsService).decrementActiveUsers();
     }
 
     @Test

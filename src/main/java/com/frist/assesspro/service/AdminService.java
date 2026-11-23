@@ -215,7 +215,6 @@ public class AdminService {
         stats.setTotalCreators(counts.getTotalCreators());
         stats.setTotalTesters(counts.getTotalTesters());
         stats.setUsersWithIncompleteProfile(counts.getIncompleteProfiles());
-        stats.setActiveUsers(counts.getActiveUsers());
         stats.setInactiveUsers(counts.getInactiveUsers());
 
         stats.setTotalTests(counts.getTotalTests());

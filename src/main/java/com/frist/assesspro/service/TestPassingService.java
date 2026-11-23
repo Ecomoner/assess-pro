@@ -7,6 +7,7 @@ import com.frist.assesspro.dto.category.CategoryDTO;
 import com.frist.assesspro.dto.test.*;
 import com.frist.assesspro.entity.*;
 import com.frist.assesspro.repository.*;
+import com.frist.assesspro.service.metrics.MetricsService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.cache.CacheManager;
@@ -15,6 +16,7 @@ import org.springframework.data.domain.*;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Clock;
 import java.time.LocalDateTime;
 import java.util.*;
 import java.util.stream.Collectors;
@@ -33,9 +35,10 @@ public class TestPassingService {
     private final CategoryService categoryService;
     private final ProfileService profileService;
     private final CooldownService cooldownService;
-    private final ProjectService projectService;
     private final NotificationService notificationService;
     private final ManagerService managerService;
+    private final Clock clock;
+    private final MetricsService metricsService;
 
 
     /**
@@ -239,7 +242,7 @@ public class TestPassingService {
      */
     @Transactional
     public void saveAnswer(TestPassingDTO testPassingDTO, String username) {
-        TestAttempt attempt = testAttemptRepository.findById(testPassingDTO.getAttemptId())
+        TestAttempt attempt = testAttemptRepository.findByIdForUpdate(testPassingDTO.getAttemptId())
                 .orElseThrow(() -> new RuntimeException("Попытка не найдена!"));
 
         if (!attempt.getUser().getUsername().equals(username)) {
@@ -251,6 +254,11 @@ public class TestPassingService {
             return;
         }
 
+        if (isAttemptExpired(attempt)){
+            finishTestAndGetResults(attempt.getId(),username);
+            return;
+        }
+
         Question question = questionRepository.findById(testPassingDTO.getQuestionId())
                 .orElseThrow(() -> new RuntimeException("Вопрос не найден"));
 
@@ -258,13 +266,17 @@ public class TestPassingService {
             throw new RuntimeException("Вопрос не принадлежит этому тесту");
         }
 
-        AnswerOption chosenAnswer = null;
+        AnswerOption chosenAnswer;
         Boolean isCorrect = false;
         Integer points = 0;
 
         if (testPassingDTO.getAnswerOptionId() != null) {
-            chosenAnswer = answerOptionRepository.findById(testPassingDTO.getAnswerOptionId())
-                    .orElseThrow(() -> new RuntimeException("Вариант ответа не найден!"));
+            chosenAnswer = answerOptionRepository
+                    .findByIdAndQuestionId(
+                            testPassingDTO.getAnswerOptionId(),
+                            question.getId()
+                    )
+                    .orElseThrow(() -> new IllegalArgumentException("Вариант ответа не принадлежит этому вопросу"));
             isCorrect = chosenAnswer.getIsCorrect();
             points = isCorrect ? 1 : 0;
         }
@@ -291,6 +303,8 @@ public class TestPassingService {
             finishTestAndGetResults(attempt.getId(), username);
             log.info("Тест автоматически завершен после ответа на последний вопрос");
         }
+
+
 
     }
     /**
@@ -327,26 +341,33 @@ public class TestPassingService {
      */
     @Transactional
     public TestResultsDTO finishTestAndGetResults(Long attemptId, String username) {
-        TestAttempt attempt = testAttemptRepository.findById(attemptId)
+        TestAttempt attempt = testAttemptRepository.findByIdForUpdate(attemptId)
                 .orElseThrow(() -> new RuntimeException("Попытка не найдена"));
 
         if (!attempt.getUser().getUsername().equals(username)) {
             throw new RuntimeException("Нет доступа к этой попытке");
         }
 
-        if (attempt.getStatus() == TestAttempt.AttemptStatus.COMPLETED) {
+        if (attempt.getStatus() == TestAttempt.AttemptStatus.COMPLETED || attempt.getStatus() == TestAttempt.AttemptStatus.TIMEOUT) {
             log.info("Попытка ID: {} уже завершена, возвращаем результаты", attemptId);
             return getTestResults(attemptId, username);
         }
 
-        // Пересчитываем totalScore из ответов
-        int recalculatedTotalScore = userAnswerRepository.sumPointsEarnedByAttemptId(attemptId);
+        // Пересчитываем балл из доверенных ответов; SUM возвращает null,
+        // если пользователь не ответил ни на один вопрос.
+        int recalculatedTotalScore = Optional.ofNullable(
+                userAnswerRepository.sumPointsEarnedByAttemptId(attemptId)
+        ).orElse(0);
         if (recalculatedTotalScore < 0) recalculatedTotalScore = 0;
+        boolean timeOut = isAttemptExpired(attempt);
         attempt.setTotalScore(recalculatedTotalScore);
 
-        attempt.setStatus(TestAttempt.AttemptStatus.COMPLETED);
-        attempt.setEndTime(LocalDateTime.now());
+        attempt.setStatus(timeOut
+                ? TestAttempt.AttemptStatus.TIMEOUT
+                : TestAttempt.AttemptStatus.COMPLETED);
+        attempt.setEndTime(LocalDateTime.now(clock));
         testAttemptRepository.save(attempt);
+        metricsService.incrementTestsCompleted();
         log.info("Завершена попытка теста ID: {}, итоговый балл: {}", attempt.getTest().getId(), recalculatedTotalScore);
 
         // ==== Уведомление менеджеров ====
@@ -408,8 +429,10 @@ public class TestPassingService {
         int maxPossibleScore = totalQuestions;
 
 
-        // Пересчитываем totalScore из ответов (сумма баллов)
-        int recalculatedTotalScore = userAnswerRepository.sumPointsEarnedByAttemptId(attemptId);
+        // Пересчитываем totalScore из ответов; SUM возвращает null для пустого набора.
+        int recalculatedTotalScore = Optional.ofNullable(
+                userAnswerRepository.sumPointsEarnedByAttemptId(attemptId)
+        ).orElse(0);
         if (recalculatedTotalScore < 0) recalculatedTotalScore = 0;
 
 
@@ -640,6 +663,41 @@ public class TestPassingService {
         User user = userRepository.findByUsername(username)
                 .orElseThrow(() -> new RuntimeException("Пользователь не найден"));
         return testAttemptRepository.existsByUserIdAndStatus(user.getId(), TestAttempt.AttemptStatus.IN_PROGRESS);
+    }
+
+    /**
+     * Завершает просроченную активную попытку. Возвращает true, если
+     * попытка была завершена именно этим вызовом.
+     */
+    @Transactional
+    public boolean finishIfExpired(Long attemptId, String username) {
+        TestAttempt attempt = testAttemptRepository.findByIdForUpdate(attemptId)
+                .orElseThrow(() -> new RuntimeException("Попытка не найдена"));
+
+        if (!attempt.getUser().getUsername().equals(username)) {
+            throw new RuntimeException("Нет доступа к этой попытке");
+        }
+
+        if (attempt.getStatus() != TestAttempt.AttemptStatus.IN_PROGRESS || !isAttemptExpired(attempt)) {
+            return false;
+        }
+
+        finishTestAndGetResults(attemptId, username);
+        return true;
+    }
+
+    /**
+     * Серверная проверка времени
+     */
+    private boolean isAttemptExpired(TestAttempt attempt) {
+        Integer minutes = attempt.getTest().getTimeLimitMinutes();
+
+        if (minutes == null || minutes <= 0 || attempt.getStartTime() == null) {
+            return false;
+        }
+
+        LocalDateTime deadline = attempt.getStartTime().plusMinutes(minutes);
+        return !LocalDateTime.now(clock).isBefore(deadline);
     }
 
 }

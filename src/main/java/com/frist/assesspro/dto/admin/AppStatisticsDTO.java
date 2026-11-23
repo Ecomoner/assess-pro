@@ -19,7 +19,6 @@ public class AppStatisticsDTO {
     private Long totalCreators;
     private Long totalTesters;
     private Long usersWithIncompleteProfile;
-    private Long activeUsers;
     private Long inactiveUsers;
 
     // Тесты

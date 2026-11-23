@@ -15,7 +15,6 @@ public class MetricsService {
     private final Counter testsCompletedCounter;
     private final Counter usersRegisteredCounter;
     private final Counter questionsCreatedCounter;
-    private final AtomicLong activeUsers;
 
     public MetricsService(MeterRegistry meterRegistry) {
         this.meterRegistry = meterRegistry;
@@ -38,7 +37,6 @@ public class MetricsService {
                 .register(meterRegistry);
 
         // Гейдж для активных пользователей
-        this.activeUsers = meterRegistry.gauge("assesspro.users.active", new AtomicLong(0));
 
         // Таймер для измерения времени ответа
         Timer.Sample sample = Timer.start(meterRegistry);
@@ -59,19 +57,6 @@ public class MetricsService {
 
     public void incrementQuestionsCreated() {
         questionsCreatedCounter.increment();
-    }
-
-    // Методы для работы с активными пользователями
-    public void setActiveUsers(long count) {
-        activeUsers.set(count);
-    }
-
-    public void incrementActiveUsers() {
-        activeUsers.incrementAndGet();
-    }
-
-    public void decrementActiveUsers() {
-        activeUsers.decrementAndGet();
     }
 
     // Метод для измерения времени выполнения

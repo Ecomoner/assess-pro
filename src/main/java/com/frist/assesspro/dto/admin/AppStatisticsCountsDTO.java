@@ -15,7 +15,6 @@ public class AppStatisticsCountsDTO {
     private long totalCreators;
     private long totalTesters;
     private long incompleteProfiles;
-    private long activeUsers;
     private long inactiveUsers;
     private long totalTests;
     private long publishedTests;

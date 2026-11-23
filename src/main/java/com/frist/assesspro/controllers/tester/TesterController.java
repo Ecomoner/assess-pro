@@ -124,7 +124,6 @@ public class TesterController {
         Timer.Sample sample = metricsService.startTimer();
         try {
             metricsService.incrementTestsStarted();
-            metricsService.incrementActiveUsers();
             TestTakingDTO testTakingDTO = testPassingService.getTestForTaking(testId, userDetails.getUsername())
                     .orElseThrow(() -> new RuntimeException("Тест не найден или недоступен"));
 
@@ -146,7 +145,7 @@ public class TesterController {
             @ApiResponse(responseCode = "500", description = "Внутренняя ошибка сервера")
     })
     @GetMapping("/attempt/{attemptId}")
-    @Transactional(readOnly = true)
+    @Transactional
     public String takeTest(
             @PathVariable Long attemptId,
             @AuthenticationPrincipal UserDetails userDetails,
@@ -160,6 +159,12 @@ public class TesterController {
 
             if (!attempt.getUser().getUsername().equals(userDetails.getUsername())) {
                 throw new RuntimeException("Нет доступа к этой попытке");
+            }
+
+            // Просроченную попытку завершаем на сервере, прежде чем отдать
+            // страницу: браузерный таймер не должен перезапускать лимит.
+            if (testPassingService.finishIfExpired(attemptId, userDetails.getUsername())) {
+                return "redirect:/tester/attempt/" + attemptId + "/results";
             }
 
             // Если тест завершен - редирект на результаты
@@ -217,7 +222,8 @@ public class TesterController {
 
             // Проверяем, не завершен ли тест после сохранения
             TestAttempt attempt = testAttemptRepository.findById(attemptId).orElse(null);
-            boolean isCompleted = attempt != null && attempt.getStatus() == TestAttempt.AttemptStatus.COMPLETED;
+            boolean isCompleted = attempt != null && (attempt.getStatus() == TestAttempt.AttemptStatus.COMPLETED
+                     || attempt.getStatus() == TestAttempt.AttemptStatus.TIMEOUT);
 
             return String.format("{\"status\": \"success\", \"message\": \"Ответ сохранен\", \"completed\": %b}", isCompleted);
         } catch (Exception e) {
@@ -240,8 +246,6 @@ public class TesterController {
 
         try {
             testPassingService.finishTestAndGetResults(attemptId, userDetails.getUsername());
-            metricsService.incrementTestsCompleted();
-            metricsService.decrementActiveUsers();
             redirectAttributes.addFlashAttribute("successMessage",
                     "Тест успешно завершен!");
             return "redirect:/tester/attempt/" + attemptId + "/results";

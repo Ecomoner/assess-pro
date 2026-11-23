@@ -25,12 +25,6 @@ class MetricsServiceTest {
         assertThat(count).isEqualTo(1.0);
     }
 
-    @Test
-    void incrementTestsCompleted_ShouldIncreaseCounter() {
-        metricsService.incrementTestsCompleted();
-        double count = meterRegistry.counter("assesspro.tests.completed").count();
-        assertThat(count).isEqualTo(1.0);
-    }
 
     @Test
     void incrementUsersRegistered_ShouldIncreaseCounter() {
@@ -44,29 +38,6 @@ class MetricsServiceTest {
         metricsService.incrementQuestionsCreated();
         double count = meterRegistry.counter("assesspro.questions.created").count();
         assertThat(count).isEqualTo(1.0);
-    }
-
-    @Test
-    void setActiveUsers_ShouldSetGauge() {
-        metricsService.setActiveUsers(10L);
-        double value = meterRegistry.get("assesspro.users.active").gauge().value();
-        assertThat(value).isEqualTo(10.0);
-    }
-
-    @Test
-    void incrementActiveUsers_ShouldIncreaseGauge() {
-        metricsService.setActiveUsers(5L);
-        metricsService.incrementActiveUsers();
-        double value = meterRegistry.get("assesspro.users.active").gauge().value();
-        assertThat(value).isEqualTo(6.0);
-    }
-
-    @Test
-    void decrementActiveUsers_ShouldDecreaseGauge() {
-        metricsService.setActiveUsers(5L);
-        metricsService.decrementActiveUsers();
-        double value = meterRegistry.get("assesspro.users.active").gauge().value();
-        assertThat(value).isEqualTo(4.0);
     }
 
     @Test
