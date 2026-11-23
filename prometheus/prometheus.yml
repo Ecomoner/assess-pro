@@ -6,6 +6,9 @@ scrape_configs:
   - job_name: 'assesspro'
     metrics_path: '/actuator/prometheus'
     static_configs:
-      - targets: ['host.docker.internal:8080']
+      # Actuator вынесен на отдельный порт 8081 и доступен только
+      # изнутри docker-сети assesspro-net (наружу не публикуется).
+      # 'app' — имя сервиса приложения в docker-compose.yml.
+      - targets: ['app:8081']
         labels:
           application: 'assesspro'

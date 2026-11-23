@@ -45,6 +45,11 @@ springdoc:
 
 # Actuator
 management:
+  # Management вынесен на отдельный порт: снаружи (порт 8080) эндпоинты
+  # /actuator/** больше не существуют. Prometheus обращается к 8081
+  # изнутри docker-сети, порт наружу не публикуется.
+  server:
+    port: 8081
   endpoints:
     web:
       exposure:
@@ -52,14 +57,17 @@ management:
       base-path: /actuator
   endpoint:
     health:
-      show-details: always
+      show-details: when-authorized
+      show-components: when-authorized
 
-# Minio
+# Minio.
+# В базовом профиле секретов НЕТ: значения приходят из окружения.
+# Рабочие дефолты для локальной разработки заданы в application-dev.yml.
 minio:
-  endpoint: http://minio:9000
-  access-key: minioadmin
-  secret-key: minioadmin123
-  bucket-name: assesspro-materials
-  secure: false
+  endpoint: ${MINIO_ENDPOINT:http://minio:9000}
+  access-key: ${MINIO_ACCESS_KEY:}
+  secret-key: ${MINIO_SECRET_KEY:}
+  bucket-name: ${MINIO_BUCKET:assesspro-materials}
+  secure: ${MINIO_SECURE:false}
 app:
-  base-url: http://localhost:8080
+  base-url: ${APP_BASE_URL:http://localhost:8080}

@@ -25,3 +25,13 @@ spring:
           auth: false
           starttls:
             enable: false
+
+# Заглушка для MinIO: базовый профиль больше не содержит секретов,
+# а MinioClient не создаётся с пустыми credentials. Тесты к хранилищу
+# не обращаются, значения нужны только чтобы контекст поднялся.
+minio:
+  endpoint: http://localhost:9000
+  access-key: test-access-key
+  secret-key: test-secret-key
+  bucket-name: assesspro-test
+  secure: false

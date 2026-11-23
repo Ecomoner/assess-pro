@@ -37,6 +37,7 @@ public class User implements UserDetails {
     @Column(nullable = false, unique = true)
     private String username;
 
+    @ToString.Exclude
     @NotBlank(message = "Пароль обязателен")
     @Column(nullable = false)
     private String password;

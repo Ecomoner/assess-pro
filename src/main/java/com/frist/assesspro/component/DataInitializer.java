@@ -5,11 +5,13 @@ import com.frist.assesspro.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.CommandLineRunner;
+import org.springframework.context.annotation.Profile;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 
 import java.time.Clock;
 import java.time.LocalDateTime;
+
 
 @Component
 @RequiredArgsConstructor
@@ -23,11 +25,8 @@ public class DataInitializer implements CommandLineRunner {
     @Override
     public void run(String... args) {
         log.info("Инициализация начальных данных...");
-
         // Создаем администратора, если его нет
         if (!userRepository.existsByUsername("admin")) {
-            log.info("Создание администратора по умолчанию...");
-
             User admin = new User();
             admin.setUsername("admin");
             admin.setPassword(passwordEncoder.encode("admin123!"));
@@ -40,8 +39,7 @@ public class DataInitializer implements CommandLineRunner {
 
             userRepository.save(admin);
 
-            log.info("Администратор создан: логин=admin, пароль=admin123!");
-            log.info("⚠️ ВАЖНО: Смените пароль администратора после первого входа!");
+            log.info("Администратор создан в системе");
         } else {
             log.info("Администратор уже существует в системе");
         }
@@ -56,7 +54,7 @@ public class DataInitializer implements CommandLineRunner {
             tester.setIsActive(true);
 
             userRepository.save(tester);
-            log.info("Создан тестировщик: tester / tester123");
+            log.info("Создан тестировщик");
         }
         // Создаем тестового создателя,если его нет
         if (!userRepository.existsByUsername("creator")) {
@@ -68,7 +66,7 @@ public class DataInitializer implements CommandLineRunner {
             creator.setIsActive(true);
 
             userRepository.save(creator);
-            log.info("Создан создатель: creator / creator123");
+            log.info("Создан создатель");
         }
 
         // Проверяем количество пользователей
@@ -78,9 +76,5 @@ public class DataInitializer implements CommandLineRunner {
 
         log.info("Инициализация завершена. Пользователей в базе: {}", userCount);
         log.info("Создателей: {}, Тестировщиков: {}", creatorCount, testerCount);
-        log.info("Для входа используйте:");
-        log.info("1. creator / creator123 (роль: CREATOR)");
-        log.info("2. tester / tester123 (роль: TESTER)");
-        log.info("3. admin / admin123! (роль: ADMIN)");
     }
 }

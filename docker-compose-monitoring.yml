@@ -3,29 +3,37 @@ services:
     image: prom/prometheus:latest
     container_name: assesspro-prometheus
     ports:
-      - "9090:9090"  # Явно пробрасываем порт
+      - "127.0.0.1:9090:9090"   # UI только с самого хоста, не в интернет
     volumes:
       - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml
       - prometheus-data:/prometheus
     command:
       - '--config.file=/etc/prometheus/prometheus.yml'
       - '--storage.tsdb.path=/prometheus'
+    networks:
+      # default — чтобы видеть grafana;
+      # assesspro-net (external) — чтобы напрямую скрейпить app:8081
+      - default
+      - assesspro-net
     extra_hosts:
-      - "host.docker.internal:host-gateway"  # Добавляем хост
+      - "host.docker.internal:host-gateway"
 
   grafana:
     image: grafana/grafana:latest
     container_name: assesspro-grafana
     ports:
-      - "3000:3000"
+      - "127.0.0.1:3000:3000"   # UI только с самого хоста
     environment:
       - GF_SECURITY_ADMIN_USER=admin
       - GF_SECURITY_ADMIN_PASSWORD=admin
+      - GF_USERS_ALLOW_SIGN_UP=false
       - GF_INSTALL_PLUGINS=grafana-piechart-panel
     volumes:
       - grafana-data:/var/lib/grafana
       - ./grafana/dashboards:/etc/grafana/provisioning/dashboards
       - ./grafana/datasources:/etc/grafana/provisioning/datasources
+    networks:
+      - default
     depends_on:
       - prometheus
 
@@ -34,3 +42,11 @@ volumes:
     driver: local
   grafana-data:
     driver: local
+
+networks:
+  default:
+    driver: bridge
+  # Сеть основного docker-compose.yml. Должна быть уже создана:
+  # сначала docker compose up -d, потом этот файл.
+  assesspro-net:
+    external: true
