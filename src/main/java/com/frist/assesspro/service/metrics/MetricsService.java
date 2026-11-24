@@ -13,6 +13,7 @@ public class MetricsService {
     private final MeterRegistry meterRegistry;
     private final Counter testsStartedCounter;
     private final Counter testsCompletedCounter;
+    private final Counter testsTimedOutCounter;
     private final Counter usersRegisteredCounter;
     private final Counter questionsCreatedCounter;
 
@@ -25,7 +26,11 @@ public class MetricsService {
                 .register(meterRegistry);
 
         this.testsCompletedCounter = Counter.builder("assesspro.tests.completed")
-                .description("Количество завершенных тестов")
+                .description("Количество тестов, завершённых до истечения лимита")
+                .register(meterRegistry);
+
+        this.testsTimedOutCounter = Counter.builder("assesspro.tests.timed_out")
+                .description("Количество попыток, завершённых по таймауту")
                 .register(meterRegistry);
 
         this.usersRegisteredCounter = Counter.builder("assesspro.users.registered")
@@ -49,6 +54,10 @@ public class MetricsService {
 
     public void incrementTestsCompleted() {
         testsCompletedCounter.increment();
+    }
+
+    public void incrementTestsTimedOut() {
+        testsTimedOutCounter.increment();
     }
 
     public void incrementUsersRegistered() {

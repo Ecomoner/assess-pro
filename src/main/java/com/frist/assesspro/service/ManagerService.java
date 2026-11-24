@@ -36,6 +36,22 @@ public class ManagerService {
     private final TesterStatisticsService testerStatisticsService;
 
     @Transactional(readOnly = true)
+    public void assertManagerCanViewTest(Long testId, String managerUsername) {
+        if (!testAttemptRepository.existsByTestIdAndTesterProjectManager(testId, managerUsername)) {
+            throw new org.springframework.security.access.AccessDeniedException(
+                    "Тест не связан с тестировщиками проекта менеджера");
+        }
+    }
+
+    @Transactional(readOnly = true)
+    public void assertAttemptMatchesTest(Long attemptId, Long testId) {
+        if (!testAttemptRepository.existsByTestIdAndId(testId, attemptId)) {
+            throw new org.springframework.security.access.AccessDeniedException(
+                    "Попытка не принадлежит указанному тесту");
+        }
+    }
+
+    @Transactional(readOnly = true)
     public List<ProjectDTO> getManagerProjects(String username) {
         User manager = userRepository.findByUsername(username)
                 .orElseThrow(() -> new RuntimeException("Менеджер не найден"));

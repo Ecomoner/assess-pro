@@ -48,6 +48,8 @@ public class ManagerTestStatisticsController {
                                            @PathVariable Long attemptId,
                                            Principal principal,
                                            Model model){
+        managerService.assertAttemptMatchesTest(attemptId, testId);
+        managerService.assertManagerCanViewTest(testId, principal.getName());
         TesterDetailedAnswersDTO detailedAnswers = managerService.getFilteredTesterDetailedAnswers(attemptId, principal.getName());
         TestDTO testDTO = testMapper.toDto(testService.getTestByIdWithoutOwnershipCheck(testId));
 
@@ -64,6 +66,7 @@ public class ManagerTestStatisticsController {
                                                                     @RequestParam(required = false) String testerUsername,
                                                                     Principal principal) {
 
+        managerService.assertManagerCanViewTest(testId, principal.getName());
         Test test = testService.getTestByIdWithoutOwnershipCheck(testId);
         String requestId = UUID.randomUUID().toString();
         asyncPdfExportService.generateManagerTestStatistics(test, principal.getName(), testerUsername, null, requestId);
@@ -77,7 +80,10 @@ public class ManagerTestStatisticsController {
             @PathVariable Long attemptId,
             Principal principal) {
 
-        // Получаем DTO с проверкой доступа
+        // Сначала сверяем attempt с path testId и проверяем, что тест
+        // относится к тестировщикам проекта текущего менеджера.
+        managerService.assertAttemptMatchesTest(attemptId, testId);
+        managerService.assertManagerCanViewTest(testId, principal.getName());
         TesterDetailedAnswersDTO dto = managerService.getFilteredTesterDetailedAnswers(attemptId, principal.getName());
 
         // Для подписи в PDF можно получить полное имя тестировщика

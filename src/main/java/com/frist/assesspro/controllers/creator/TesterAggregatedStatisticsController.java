@@ -4,6 +4,7 @@ import com.frist.assesspro.dto.statistics.TesterAggregatedStatsDTO;
 import com.frist.assesspro.entity.Test;
 import com.frist.assesspro.service.TestService;
 import com.frist.assesspro.service.TesterStatisticsService;
+import com.frist.assesspro.util.PaginationUtils;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
@@ -51,6 +52,8 @@ public class TesterAggregatedStatisticsController {
         try {
             Test test = testService.getTestByIdWithoutOwnershipCheck(testId);
 
+            page = PaginationUtils.normalizePage(page);
+            size = PaginationUtils.normalizeSize(size);
             Pageable pageable = PageRequest.of(page, size);
             Page<TesterAggregatedStatsDTO> aggregatedTestersPage = testerStatisticsService
                     .getAggregatedTestersByTest(testId, userDetails.getUsername(), pageable, dateFrom, dateTo);

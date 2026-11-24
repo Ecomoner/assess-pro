@@ -52,6 +52,8 @@ public class TesterListController {
 
         log.info("Запрос списка тестировщиков: страница={}, размер={}, поиск='{}'", page, size, search);
 
+        page = PaginationUtils.normalizePage(page);
+        size = PaginationUtils.normalizeSize(size);
         Pageable pageable = PageRequest.of(page, size, Sort.by(sort).descending());
 
         // Получаем тестировщиков с пагинацией и поиском

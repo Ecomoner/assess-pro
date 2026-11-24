@@ -51,6 +51,7 @@ public class Notification {
         TEST_PUBLISHED,            // тестировщику: новый тест
         MATERIAL_UPDATED,          // тестировщику: обновлён материал
         ATTEMPT_COMPLETED,         // менеджеру/создателю: попытка завершена
+        ATTEMPT_TIMED_OUT,         // менеджеру: время попытки истекло
         ASSIGNED_TO_PROJECT,       // тестировщику: назначен в проект
         TEST_STATUS_CHANGED,       // менеджеру: тест опубликован/снят
         GENERAL                    // универсальное

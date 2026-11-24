@@ -9,7 +9,19 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.stream.Collectors;
 
-public class PaginationUtils {
+public final class PaginationUtils {
+
+    private PaginationUtils() {
+    }
+
+    public static int normalizePage(int page) {
+        return Math.max(0, page);
+    }
+
+    public static int normalizeSize(int size) {
+        if (size <= 0) return TestConstants.DEFAULT_PAGE_SIZE;
+        return Math.min(size, TestConstants.MAX_PAGE_SIZE);
+    }
 
     public static void addPaginationAttributes(Model model, Page<?> page, String baseUrl) {
         addPaginationAttributes(model, page, baseUrl, new HashMap<>());

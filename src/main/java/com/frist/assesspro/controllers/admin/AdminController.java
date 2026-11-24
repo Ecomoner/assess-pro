@@ -8,6 +8,7 @@ import com.frist.assesspro.service.ProjectService;
 import com.frist.assesspro.service.export.AdminExportService;
 import com.frist.assesspro.service.export.AsyncPdfExportService;
 import com.frist.assesspro.service.metrics.MetricsService;
+import com.frist.assesspro.util.PaginationUtils;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
@@ -86,6 +87,8 @@ public class AdminController {
             @RequestParam(required = false) Boolean active,
             Model model) {
 
+        page = PaginationUtils.normalizePage(page);
+        size = PaginationUtils.normalizeSize(size);
         Pageable pageable = PageRequest.of(page, size, Sort.by("createdAt").descending());
         Page<UserManagementDTO> usersPage = adminService.getAllUsers(role, search, active, pageable);
 

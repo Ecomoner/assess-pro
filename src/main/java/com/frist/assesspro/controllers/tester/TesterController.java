@@ -11,9 +11,7 @@ import com.frist.assesspro.repository.TestAttemptRepository;
 import com.frist.assesspro.repository.TestRepository;
 import com.frist.assesspro.repository.UserAnswerRepository;
 import com.frist.assesspro.service.*;
-import com.frist.assesspro.service.metrics.MetricsService;
 import com.frist.assesspro.util.TestConstants;
-import io.micrometer.core.instrument.Timer;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
@@ -49,7 +47,6 @@ public class TesterController {
     private final TestPassingService testPassingService;
     private final DashboardService dashboardService;
     private final TestAttemptRepository testAttemptRepository;
-    private final MetricsService metricsService;
     private final UserService userService;
     private final TesterStatisticsService testerStatisticsService;
     private final TestService testService;
@@ -121,12 +118,13 @@ public class TesterController {
             @AuthenticationPrincipal UserDetails userDetails,
             RedirectAttributes redirectAttributes) {
 
-        Timer.Sample sample = metricsService.startTimer();
         try {
-            metricsService.incrementTestsStarted();
             TestTakingDTO testTakingDTO = testPassingService.getTestForTaking(testId, userDetails.getUsername())
                     .orElseThrow(() -> new RuntimeException("Тест не найден или недоступен"));
 
+            if (testTakingDTO.getQuestions() == null || testTakingDTO.getQuestions().isEmpty()) {
+                return "redirect:/tester/attempt/" + testTakingDTO.getAttemptId() + "/results";
+            }
 
             return "redirect:/tester/attempt/" + testTakingDTO.getAttemptId();
 
@@ -145,7 +143,6 @@ public class TesterController {
             @ApiResponse(responseCode = "500", description = "Внутренняя ошибка сервера")
     })
     @GetMapping("/attempt/{attemptId}")
-    @Transactional
     public String takeTest(
             @PathVariable Long attemptId,
             @AuthenticationPrincipal UserDetails userDetails,
@@ -154,23 +151,16 @@ public class TesterController {
 
         try {
 
-            TestAttempt attempt = testAttemptRepository.findById(attemptId)
+            // Проверка владельца и дедлайна выполняется сервисом под row lock.
+            // Статус возвращается из той же заблокированной версии attempt.
+            TestAttempt.AttemptStatus status = testPassingService.prepareAttemptPage(
+                    attemptId, userDetails.getUsername());
+            if (status != TestAttempt.AttemptStatus.IN_PROGRESS) {
+                return "redirect:/tester/attempt/" + attemptId + "/results";
+            }
+
+            TestAttempt attempt = testAttemptRepository.findByIdAndUserUsername(attemptId, userDetails.getUsername())
                     .orElseThrow(() -> new RuntimeException("Попытка не найдена"));
-
-            if (!attempt.getUser().getUsername().equals(userDetails.getUsername())) {
-                throw new RuntimeException("Нет доступа к этой попытке");
-            }
-
-            // Просроченную попытку завершаем на сервере, прежде чем отдать
-            // страницу: браузерный таймер не должен перезапускать лимит.
-            if (testPassingService.finishIfExpired(attemptId, userDetails.getUsername())) {
-                return "redirect:/tester/attempt/" + attemptId + "/results";
-            }
-
-            // Если тест завершен - редирект на результаты
-            if (attempt.getStatus() != TestAttempt.AttemptStatus.IN_PROGRESS) {
-                return "redirect:/tester/attempt/" + attemptId + "/results";
-            }
 
             // Получаем данные для прохождения
             Optional<TestTakingDTO> optionalDTO = testPassingService.getTestForTaking(
@@ -320,7 +310,8 @@ public class TesterController {
 
             // Рассчитываем дополнительные метрики
             long completedCount = historyPage.getContent().stream()
-                    .filter(attempt -> TestAttempt.AttemptStatus.COMPLETED.equals(attempt.getStatus()))
+                    .filter(attempt -> attempt.getStatus() == TestAttempt.AttemptStatus.COMPLETED
+                            || attempt.getStatus() == TestAttempt.AttemptStatus.TIMEOUT)
                     .count();
 
             long inProgressCount = historyPage.getContent().stream()
@@ -518,7 +509,7 @@ public class TesterController {
         int totalQuestions = testRepository.countQuestionsByTestId(parentTest.getId());
         int requiredScore = (int) Math.ceil(totalQuestions * parentTest.getPassThresholdPercent() / 100.0);
 
-        boolean hasFailed = testAttemptRepository.hasFailedAttempt(
+        boolean hasFailed = testAttemptRepository.hasFailedAttemptIncludingTimeout(
                 parentTest.getId(), user.getId(), requiredScore);
         if (!hasFailed) {
             ra.addFlashAttribute("errorMessage", "У вас нет доступа к пересдаче");

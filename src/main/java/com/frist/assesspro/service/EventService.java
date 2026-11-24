@@ -52,9 +52,10 @@ public class EventService {
 
     // Обновить событие
     @Transactional
-    public EventDTO updateEvent(Long id, EventDTO dto) {
+    public EventDTO updateEvent(Long id, EventDTO dto, User requester) {
         Event event = eventRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Событие не найдено"));
+        assertCanManage(event, requester);
         event.setName(dto.getTitle());
         event.setDescription(dto.getDescription());
         event.setEventDate(dto.getStart());
@@ -64,8 +65,21 @@ public class EventService {
 
     // Удалить событие
     @Transactional
-    public void deleteEvent(Long id) {
-        eventRepository.deleteById(id);
+    public void deleteEvent(Long id, User requester) {
+        Event event = eventRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("Событие не найдено"));
+        assertCanManage(event, requester);
+        eventRepository.delete(event);
+    }
+
+    private void assertCanManage(Event event, User requester) {
+        boolean admin = User.Roles.ADMIN.equals(requester.getRole());
+        boolean owner = event.getCreatedByEvent() != null
+                && event.getCreatedByEvent().getId().equals(requester.getId());
+        if (!admin && !owner) {
+            throw new org.springframework.security.access.AccessDeniedException(
+                    "Нет доступа к управлению этим событием");
+        }
     }
 
     // Получить одно событие

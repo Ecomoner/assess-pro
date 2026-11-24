@@ -185,6 +185,9 @@ public class ProjectService {
                 .orElseThrow(() -> new RuntimeException("Проект не найден"));
 
         List<User> testers = userRepository.findAllById(testerId);
+        if (testers.size() != testerId.stream().distinct().count()) {
+            throw new IllegalArgumentException("Один или несколько тестировщиков не найдены");
+        }
         for (User tester : testers) {
             if (!tester.getRole().equals(User.Roles.TESTER)){
                 throw new IllegalArgumentException("Пользователь не является тестировщиком");

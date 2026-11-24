@@ -16,6 +16,7 @@ import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -28,6 +29,9 @@ public interface TestAttemptRepository extends JpaRepository<TestAttempt, Long> 
     @EntityGraph(value = "TestAttempt.withTest", type = EntityGraph.EntityGraphType.LOAD)
     Optional<TestAttempt> findByTestIdAndUserIdAndStatus(
             Long testId, Long userId, TestAttempt.AttemptStatus status);
+
+    @EntityGraph(value = "TestAttempt.withTest", type = EntityGraph.EntityGraphType.LOAD)
+    Optional<TestAttempt> findByIdAndUserUsername(Long id, String username);
 
     List<TestAttempt> findByUserId(Long userId);
 
@@ -89,6 +93,13 @@ public interface TestAttemptRepository extends JpaRepository<TestAttempt, Long> 
 
     long countByTestIdAndUserIdAndStatus(Long testId, Long userId, TestAttempt.AttemptStatus status);
 
+    boolean existsByTestIdAndId(Long testId, Long attemptId);
+
+    @Query("SELECT COUNT(ta) > 0 FROM TestAttempt ta " +
+            "WHERE ta.test.id = :testId AND ta.user.project.manager.username = :managerUsername")
+    boolean existsByTestIdAndTesterProjectManager(@Param("testId") Long testId,
+                                                   @Param("managerUsername") String managerUsername);
+
     @Query("SELECT ta FROM TestAttempt ta " +
             "JOIN FETCH ta.user " +
             "JOIN FETCH ta.test " +
@@ -97,11 +108,11 @@ public interface TestAttemptRepository extends JpaRepository<TestAttempt, Long> 
     Page<TestAttempt> findAttemptsByTestIdWithUserAndTest(@Param("testId") Long testId, Pageable pageable);
 
     @Query("SELECT ta FROM TestAttempt ta " +
-            "WHERE ta.test.id = :testId AND ta.user.id = :userId AND ta.status = :status " +
+            "WHERE ta.test.id = :testId AND ta.user.id = :userId AND ta.status IN :statuses " +
             "ORDER BY ta.endTime DESC")
-    List<TestAttempt> findLatestByTestIdAndUserIdAndStatus(@Param("testId") Long testId,
-                                                           @Param("userId") Long userId,
-                                                           @Param("status") TestAttempt.AttemptStatus status);
+    List<TestAttempt> findLatestByTestIdAndUserIdAndStatuses(@Param("testId") Long testId,
+                                                             @Param("userId") Long userId,
+                                                             @Param("statuses") Collection<TestAttempt.AttemptStatus> statuses);
 
     @Query("SELECT ta FROM TestAttempt ta WHERE ta.test.id = :testId " +
             "AND (:dateFromIsNull = true OR ta.startTime >= :dateFrom) " +
@@ -128,6 +139,15 @@ public interface TestAttemptRepository extends JpaRepository<TestAttempt, Long> 
     boolean hasFailedAttempt(@Param("testId") Long testId,
                              @Param("userId") Long userId,
                              @Param("requiredScore") Integer requiredScore);
+
+    @Query("SELECT COUNT(ta) > 0 FROM TestAttempt ta " +
+            "WHERE ta.test.id = :testId " +
+            "AND ta.user.id = :userId " +
+            "AND (ta.status = 'TIMEOUT' OR " +
+            "(ta.status = 'COMPLETED' AND ta.totalScore < :requiredScore))")
+    boolean hasFailedAttemptIncludingTimeout(@Param("testId") Long testId,
+                                             @Param("userId") Long userId,
+                                             @Param("requiredScore") Integer requiredScore);
 
     @Query("SELECT new com.frist.assesspro.dto.statistics.ProjectAggregatedStatsDTO(" +
             "COUNT(ta.id), COALESCE(AVG(ta.totalScore), 0)) " +
@@ -163,6 +183,29 @@ public interface TestAttemptRepository extends JpaRepository<TestAttempt, Long> 
     List<TestAttempt> findByTestIdAndUserIds(@Param("testId") Long testId, @Param("userIds") Set<Long> userIds);
 
     boolean existsByUserIdAndStatus(Long userId, TestAttempt.AttemptStatus status);
+
+    @Query(value = "SELECT new com.frist.assesspro.dto.test.TestHistoryDTO(" +
+            "ta.id, t.id, t.title, ta.startTime, ta.endTime, ta.status, ta.totalScore, " +
+            "COUNT(q.id)) " +
+            "FROM TestAttempt ta " +
+            "JOIN ta.test t " +
+            "LEFT JOIN t.questions q " +
+            "WHERE ta.user.id = :userId " +
+            "AND (:status IS NULL " +
+            "OR ta.status = :status " +
+            "OR (:includeTimeout = true AND ta.status = :timeoutStatus)) " +
+            "GROUP BY ta.id, t.id, t.title, ta.startTime, ta.endTime, ta.status, ta.totalScore " +
+            "ORDER BY ta.startTime DESC",
+            countQuery = "SELECT COUNT(ta) FROM TestAttempt ta WHERE ta.user.id = :userId " +
+                    "AND (:status IS NULL " +
+                    "OR ta.status = :status " +
+                    "OR (:includeTimeout = true AND ta.status = :timeoutStatus))")
+    Page<TestHistoryDTO> findTestHistoryDTOsByUserIdAndStatus(
+            @Param("userId") Long userId,
+            @Param("status") TestAttempt.AttemptStatus status,
+            @Param("includeTimeout") boolean includeTimeout,
+            @Param("timeoutStatus") TestAttempt.AttemptStatus timeoutStatus,
+            Pageable pageable);
 
     @Query("SELECT new com.frist.assesspro.dto.test.TestHistoryDTO(" +
             "ta.id, t.id, t.title, ta.startTime, ta.endTime, ta.status, ta.totalScore, " +

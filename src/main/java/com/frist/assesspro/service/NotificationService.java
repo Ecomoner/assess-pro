@@ -64,7 +64,8 @@ public class NotificationService {
 
         // Собираем ID попыток, для которых нужен URL
         Set<Long> attemptIds = unread.stream()
-                .filter(n -> n.getType() == Notification.NotificationType.ATTEMPT_COMPLETED)
+                .filter(n -> n.getType() == Notification.NotificationType.ATTEMPT_COMPLETED
+                        || n.getType() == Notification.NotificationType.ATTEMPT_TIMED_OUT)
                 .map(Notification::getRelatedEntityId)
                 .filter(Objects::nonNull)
                 .collect(Collectors.toSet());
@@ -85,8 +86,8 @@ public class NotificationService {
     }
 
     @Transactional
-    public void markAsRead(Long notificationId) {
-        notificationRepository.markAsRead(notificationId);
+    public void markAsRead(Long notificationId, Long userId) {
+        notificationRepository.markAsRead(notificationId, userId);
     }
 
     @Transactional
@@ -108,7 +109,8 @@ public class NotificationService {
             case MATERIAL_UPDATED:
                 return "/materials";
             case ATTEMPT_COMPLETED:
-                // Ищем попытку, чтобы узнать testId
+            case ATTEMPT_TIMED_OUT:
+                // Оба события ведут к деталям одной попытки.
                 return testAttemptRepository.findById(relatedEntityId)
                         .map(attempt -> "/manager/tests/" + attempt.getTest().getId() +
                                 "/statistics/tester/" + relatedEntityId)
@@ -132,6 +134,7 @@ public class NotificationService {
             case MATERIAL_UPDATED:
                 return "/materials";
             case ATTEMPT_COMPLETED:
+            case ATTEMPT_TIMED_OUT:
                 Long testId = attemptToTestId.get(relatedEntityId);
                 return testId != null
                         ? "/manager/tests/" + testId + "/statistics/tester/" + relatedEntityId

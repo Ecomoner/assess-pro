@@ -9,6 +9,7 @@ import com.frist.assesspro.service.TestService;
 import com.frist.assesspro.service.TesterStatisticsService;
 import com.frist.assesspro.service.UserService;
 import com.frist.assesspro.service.export.AsyncPdfExportService;
+import com.frist.assesspro.util.PaginationUtils;
 import com.itextpdf.io.font.FontProgram;
 import com.itextpdf.io.font.FontProgramFactory;
 import com.itextpdf.io.font.PdfEncodings;
@@ -82,6 +83,8 @@ public class TesterStatisticsController {
 
             TestSummaryDTO testSummary = testerStatisticsService.getTestSummary(testId, userDetails.getUsername());
 
+            page = PaginationUtils.normalizePage(page);
+            size = PaginationUtils.normalizeSize(size);
             Pageable pageable = PageRequest.of(page, size);
             Page<TesterAttemptDTO> attemptsPage = testerStatisticsService.getTestersByTest(
                     testId, userDetails.getUsername(),search, pageable);

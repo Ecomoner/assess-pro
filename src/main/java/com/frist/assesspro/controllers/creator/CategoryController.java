@@ -56,6 +56,8 @@ public class CategoryController {
             @RequestParam(defaultValue = "name") String sort,
             Model model) {
 
+        page = PaginationUtils.normalizePage(page);
+        size = PaginationUtils.normalizeSize(size);
         Pageable pageable = PageRequest.of(page, size, Sort.by(sort).ascending());
         Page<CategoryDTO> categoriesPage = categoryService.getAllCategories(pageable);
 

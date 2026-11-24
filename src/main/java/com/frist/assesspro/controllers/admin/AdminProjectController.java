@@ -6,6 +6,7 @@ import com.frist.assesspro.entity.Project;
 import com.frist.assesspro.entity.User;
 import com.frist.assesspro.repository.UserRepository;
 import com.frist.assesspro.service.ProjectService;
+import com.frist.assesspro.util.PaginationUtils;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -33,7 +34,8 @@ public class AdminProjectController {
                               @RequestParam (defaultValue = "10") int size,
                               @RequestParam(required = false) String search,
                               Model model){
-        Pageable pageable = PageRequest.of(page,size, Sort.by("name").ascending());
+        Pageable pageable = PageRequest.of(PaginationUtils.normalizePage(page),
+                PaginationUtils.normalizeSize(size), Sort.by("name").ascending());
         Page<ProjectDTO> projectsPage = projectService.getAllProjects(search, pageable);
 
         model.addAttribute("projects", projectsPage.getContent());

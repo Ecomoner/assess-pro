@@ -41,7 +41,7 @@ public class CooldownService {
             return true;
         }
 
-        Optional<TestAttempt> lastAttempt = getLastCompletedAttempt(test, user);
+        Optional<TestAttempt> lastAttempt = getLastFinalAttempt(test, user);
 
         if (lastAttempt.isEmpty()) {
             return true;
@@ -53,7 +53,7 @@ public class CooldownService {
         }
 
         LocalDateTime nextAllowedTime = lastAttemptTime.plusHours(test.getEffectiveCooldownHours());
-        boolean canTake = now.isAfter(nextAllowedTime);
+        boolean canTake = !now.isBefore(nextAllowedTime);
 
         if (!canTake) {
             log.debug("Пользователь {} не может пройти тест {} до {}",
@@ -114,7 +114,7 @@ public class CooldownService {
             return now;
         }
 
-        Optional<TestAttempt> lastAttempt = getLastCompletedAttempt(test, user);
+        Optional<TestAttempt> lastAttempt = getLastFinalAttempt(test, user);
 
         if (lastAttempt.isEmpty()) {
             return now;
@@ -143,7 +143,7 @@ public class CooldownService {
         }
 
         List<TestAttempt> attempts = testAttemptRepository
-                .findLatestByTestIdAndUserIdAndStatus(test.getId(), user.getId(), TestAttempt.AttemptStatus.COMPLETED);
+                .findLatestByTestIdAndUserIdAndStatuses(test.getId(), user.getId(), finalAttemptStatuses());
 
         Optional<TestAttempt> lastAttempt = attempts.isEmpty() ? Optional.empty() : Optional.of(attempts.get(0));
 
@@ -152,7 +152,7 @@ public class CooldownService {
         }
 
         LocalDateTime nextAllowed = getNextAvailableTime(test, user);
-        if (now.isAfter(nextAllowed)) {
+        if (!now.isBefore(nextAllowed)) {
             return "Доступно";
         }
 
@@ -169,11 +169,14 @@ public class CooldownService {
         }
     }
 
-    private Optional<TestAttempt> getLastCompletedAttempt(Test test, User user) {
-        List<TestAttempt> attempts = testAttemptRepository
-                .findLatestByTestIdAndUserIdAndStatus(
-                        test.getId(), user.getId(), TestAttempt.AttemptStatus.COMPLETED);
-        return attempts.isEmpty() ? Optional.empty() : Optional.of(attempts.get(0));
+    private Optional<TestAttempt> getLastFinalAttempt(Test test, User user) {
+        List<TestAttempt> attempts = testAttemptRepository.findLatestByTestIdAndUserIdAndStatuses(
+                test.getId(), user.getId(), finalAttemptStatuses());
+        return attempts.stream().findFirst();
+    }
+
+    private List<TestAttempt.AttemptStatus> finalAttemptStatuses() {
+        return List.of(TestAttempt.AttemptStatus.COMPLETED, TestAttempt.AttemptStatus.TIMEOUT);
     }
 
 

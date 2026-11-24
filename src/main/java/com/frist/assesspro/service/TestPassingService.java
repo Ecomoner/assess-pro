@@ -5,13 +5,15 @@ import com.frist.assesspro.controllers.export.TestNotAvailableException;
 import com.frist.assesspro.dto.UserStatisticsDTO;
 import com.frist.assesspro.dto.category.CategoryDTO;
 import com.frist.assesspro.dto.test.*;
+import com.frist.assesspro.dto.statistics.TestAttemptFinalizedEvent;
+import com.frist.assesspro.dto.statistics.TestAttemptStartedEvent;
 import com.frist.assesspro.entity.*;
 import com.frist.assesspro.repository.*;
-import com.frist.assesspro.service.metrics.MetricsService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.cache.CacheManager;
 import org.springframework.cache.annotation.Cacheable;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.*;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -38,7 +40,7 @@ public class TestPassingService {
     private final NotificationService notificationService;
     private final ManagerService managerService;
     private final Clock clock;
-    private final MetricsService metricsService;
+    private final ApplicationEventPublisher eventPublisher;
 
 
     /**
@@ -50,6 +52,8 @@ public class TestPassingService {
             unless = "#result == null or #result.isEmpty()")
     @Transactional(readOnly = true)
     public Page<TestInfoDTO> getAllAvailableTestsDTOPaginated(int page, int size) {
+        page = PaginationUtils.normalizePage(page);
+        size = PaginationUtils.normalizeSize(size);
         log.info("Запрос всех доступных тестов (страница: {}, размер: {})", page, size);
         Pageable pageable = PageRequest.of(page, size, Sort.by("createdAt").descending());
         return testRepository.findPublishedTestInfoDTOsWithDates(LocalDateTime.now(),pageable);
@@ -63,6 +67,8 @@ public class TestPassingService {
             unless = "#result == null or #result.isEmpty()")
     @Transactional(readOnly = true)
     public Page<TestInfoDTO> getAvailableTestsByCategoryDTOPaginated(Long categoryId, int page, int size) {
+        page = PaginationUtils.normalizePage(page);
+        size = PaginationUtils.normalizeSize(size);
         log.info("Запрос тестов категории ID: {} (страница: {}, размер: {})", categoryId, page, size);
 
         Pageable pageable = PageRequest.of(page, size, Sort.by("createdAt").descending());
@@ -91,7 +97,7 @@ public class TestPassingService {
         boolean isRetake = Boolean.TRUE.equals(testCheck.getRetake());
 
         if (!isRetake) {
-            LocalDateTime now = LocalDateTime.now();
+            LocalDateTime now = LocalDateTime.now(clock);
             if (testCheck.getAvailableFrom() != null && testCheck.getAvailableFrom().isAfter(now)) {
                 throw new TestNotAvailableException("Тест станет доступен " + formatDateTime(testCheck.getAvailableFrom()));
             }
@@ -114,44 +120,67 @@ public class TestPassingService {
         User user = userRepository.findByUsername(username)
                 .orElseThrow(() -> new RuntimeException("Пользователь не найден"));
 
-        // Проверка кулдауна только для обычных тестов
-        if (!isRetake && !cooldownService.canUserTakeTest(test, user)) {
-            LocalDateTime nextAvailable = cooldownService.getNextAvailableTime(test, user);
-            String message = String.format(
-                    "Вы уже проходили этот тест. Следующая попытка доступна %s",
-                    formatDateTime(nextAvailable)
-            );
-            throw new RuntimeException(message);
+        // Не создаём активную попытку для теста без вопросов: иначе пустая
+        // попытка навсегда блокирует повторный старт и отображается активной.
+        List<Question> allQuestions = test.getQuestions();
+        if (allQuestions == null || allQuestions.isEmpty()) {
+            throw new IllegalStateException("В тесте нет вопросов");
         }
 
-        // Поиск существующей незавершённой попытки
-        Optional<TestAttempt> existingAttempt = testAttemptRepository
-                .findByTestIdAndUserIdAndStatus(testId, user.getId(), TestAttempt.AttemptStatus.IN_PROGRESS);
+        // Сериализуем старты по пользователю: пока держим lock user-row,
+        // второй запрос не сможет увидеть отсутствие attempt и создать дубль.
+        User lockedUser = userRepository.findByUsernameForAttemptStart(username)
+                .orElseThrow(() -> new RuntimeException("Пользователь не найден"));
 
-        Long attemptId;
+        Optional<TestAttempt> existingAttempt = testAttemptRepository
+                .findByTestIdAndUserIdAndStatus(testId, lockedUser.getId(), TestAttempt.AttemptStatus.IN_PROGRESS);
+
         TestAttempt attempt;
+        Long attemptId;
 
         if (existingAttempt.isPresent()) {
-            attempt = existingAttempt.get();
+            attempt = testAttemptRepository.findByIdForUpdate(existingAttempt.get().getId())
+                    .orElseThrow(() -> new RuntimeException("Попытка не найдена"));
+            if (isAttemptExpired(attempt)) {
+                finalizeAttempt(attempt);
+                TestTakingDTO expired = new TestTakingDTO();
+                expired.setAttemptId(attempt.getId());
+                expired.setTestId(test.getId());
+                expired.setTestTitle(test.getTitle());
+                expired.setTimeLimitMinutes(test.getTimeLimitMinutes());
+                expired.setTotalQuestions(attempt.getTotalQuestions());
+                expired.setAnsweredQuestions((int) userAnswerRepository.countByAttemptId(attempt.getId()));
+                expired.setRemainingQuestions(0);
+                return Optional.of(expired);
+            }
             attemptId = attempt.getId();
             log.info("Продолжение попытки ID: {}", attemptId);
         } else {
+            // Cooldown блокирует только создание новой попытки, не возобновление.
+            if (!isRetake && !cooldownService.canUserTakeTest(test, lockedUser)) {
+                LocalDateTime nextAvailable = cooldownService.getNextAvailableTime(test, lockedUser);
+                String message = String.format(
+                        "Вы уже проходили этот тест. Следующая попытка доступна %s",
+                        formatDateTime(nextAvailable)
+                );
+                throw new RuntimeException(message);
+            }
+
             attempt = new TestAttempt();
             attempt.setTest(test);
-            attempt.setUser(user);
-            attempt.setStartTime(LocalDateTime.now());
+            attempt.setUser(lockedUser);
+            attempt.setStartTime(LocalDateTime.now(clock));
             attempt.setStatus(TestAttempt.AttemptStatus.IN_PROGRESS);
             attempt.setTotalScore(0);
-            int questionCount = test.getQuestions() != null ? test.getQuestions().size() : 0;
-            attempt.setTotalQuestions(questionCount);
+            attempt.setTotalQuestions(allQuestions.size());
 
             TestAttempt savedAttempt = testAttemptRepository.save(attempt);
             attemptId = savedAttempt.getId();
             attempt = savedAttempt;
+            eventPublisher.publishEvent(new TestAttemptStartedEvent(savedAttempt.getId()));
             log.info("Создана новая попытка теста ID: {}", testId);
         }
 
-        List<Question> allQuestions = test.getQuestions();
         Set<Long> answeredQuestionIds = userAnswerRepository.findByAttemptId(attemptId).stream()
                 .map(userAnswer -> userAnswer.getQuestion().getId())
                 .collect(Collectors.toSet());
@@ -198,14 +227,45 @@ public class TestPassingService {
 
     @Transactional
     public Optional<TestTakingDTO> getTestForTakingByAttemptId(Long attemptId, String username) {
-        TestAttempt attempt = testAttemptRepository.findById(attemptId)
+        TestAttempt attempt = testAttemptRepository.findByIdForUpdate(attemptId)
                 .orElseThrow(() -> new RuntimeException("Попытка не найдена"));
+        assertAttemptOwner(attempt, username);
 
-        if (!attempt.getUser().getUsername().equals(username)) {
-            throw new RuntimeException("Нет доступа к этой попытке");
+        if (attempt.getStatus() != TestAttempt.AttemptStatus.IN_PROGRESS) {
+            return Optional.empty();
+        }
+        if (isAttemptExpired(attempt)) {
+            finalizeAttempt(attempt);
+            return Optional.empty();
         }
 
-        return getTestForTaking(attempt.getTest().getId(), username);
+        Test test = testRepository.findByIdWithQuestions(attempt.getTest().getId())
+                .orElseThrow(() -> new RuntimeException("Тест не найден"));
+        List<Question> allQuestions = test.getQuestions();
+        Set<Long> answeredQuestionIds = userAnswerRepository.findByAttemptId(attemptId).stream()
+                .map(answer -> answer.getQuestion().getId())
+                .collect(Collectors.toSet());
+
+        List<QuestionForTakingDTO> remainingQuestions = allQuestions.stream()
+                .filter(question -> !answeredQuestionIds.contains(question.getId()))
+                .map(this::convertToQuestionForTakingDTO)
+                .collect(Collectors.toCollection(ArrayList::new));
+        Collections.shuffle(remainingQuestions);
+
+        if (remainingQuestions.isEmpty()) {
+            return Optional.empty();
+        }
+
+        TestTakingDTO dto = new TestTakingDTO();
+        dto.setAttemptId(attempt.getId());
+        dto.setTestId(test.getId());
+        dto.setTestTitle(test.getTitle());
+        dto.setTimeLimitMinutes(test.getTimeLimitMinutes());
+        dto.setQuestions(remainingQuestions);
+        dto.setTotalQuestions(attempt.getTotalQuestions());
+        dto.setAnsweredQuestions(answeredQuestionIds.size());
+        dto.setRemainingQuestions(remainingQuestions.size());
+        return Optional.of(dto);
     }
 
     private String formatDateTime(LocalDateTime dateTime) {
@@ -254,8 +314,8 @@ public class TestPassingService {
             return;
         }
 
-        if (isAttemptExpired(attempt)){
-            finishTestAndGetResults(attempt.getId(),username);
+        if (isAttemptExpired(attempt)) {
+            finalizeAttempt(attempt);
             return;
         }
 
@@ -343,62 +403,69 @@ public class TestPassingService {
     public TestResultsDTO finishTestAndGetResults(Long attemptId, String username) {
         TestAttempt attempt = testAttemptRepository.findByIdForUpdate(attemptId)
                 .orElseThrow(() -> new RuntimeException("Попытка не найдена"));
+        assertAttemptOwner(attempt, username);
+        finalizeAttempt(attempt);
+        return getTestResults(attemptId, username);
+    }
 
-        if (!attempt.getUser().getUsername().equals(username)) {
-            throw new RuntimeException("Нет доступа к этой попытке");
+    private void finalizeAttempt(TestAttempt attempt) {
+        if (attempt.getStatus() == TestAttempt.AttemptStatus.COMPLETED
+                || attempt.getStatus() == TestAttempt.AttemptStatus.TIMEOUT
+                || attempt.getStatus() == TestAttempt.AttemptStatus.CANCELLED) {
+            return;
         }
 
-        if (attempt.getStatus() == TestAttempt.AttemptStatus.COMPLETED || attempt.getStatus() == TestAttempt.AttemptStatus.TIMEOUT) {
-            log.info("Попытка ID: {} уже завершена, возвращаем результаты", attemptId);
-            return getTestResults(attemptId, username);
+        if (attempt.getStatus() != TestAttempt.AttemptStatus.IN_PROGRESS) {
+            throw new IllegalStateException("Нельзя завершить попытку со статусом " + attempt.getStatus());
         }
 
-        // Пересчитываем балл из доверенных ответов; SUM возвращает null,
-        // если пользователь не ответил ни на один вопрос.
-        int recalculatedTotalScore = Optional.ofNullable(
-                userAnswerRepository.sumPointsEarnedByAttemptId(attemptId)
+        int score = Optional.ofNullable(
+                userAnswerRepository.sumPointsEarnedByAttemptId(attempt.getId())
         ).orElse(0);
-        if (recalculatedTotalScore < 0) recalculatedTotalScore = 0;
-        boolean timeOut = isAttemptExpired(attempt);
-        attempt.setTotalScore(recalculatedTotalScore);
+        attempt.setTotalScore(Math.max(score, 0));
 
-        attempt.setStatus(timeOut
+        boolean timedOut = isAttemptExpired(attempt);
+        attempt.setStatus(timedOut
                 ? TestAttempt.AttemptStatus.TIMEOUT
                 : TestAttempt.AttemptStatus.COMPLETED);
         attempt.setEndTime(LocalDateTime.now(clock));
         testAttemptRepository.save(attempt);
-        metricsService.incrementTestsCompleted();
-        log.info("Завершена попытка теста ID: {}, итоговый балл: {}", attempt.getTest().getId(), recalculatedTotalScore);
 
-        // ==== Уведомление менеджеров ====
-        List<User> managers = managerService.getManagersForTester(attempt.getUser().getId());
-        if (managers != null && !managers.isEmpty()) {
-            String fullName = attempt.getUser().getFirstName() + " " + attempt.getUser().getLastName();
-            Test test = attempt.getTest();
-            int totalQuestions = attempt.getTotalQuestions() != null
-                    ? attempt.getTotalQuestions()
-                    : test.getQuestions().size();
-            double percentage = totalQuestions > 0
-                    ? (double) recalculatedTotalScore / totalQuestions * 100
-                    : 0;
-
-            for (User manager : managers) {
-                notificationService.createNotification(
-                        manager,
-                        String.format("Тестировщик %s завершил тест «%s» с результатом %d/%d (%.1f%%)",
-                                fullName,
-                                test.getTitle(),
-                                recalculatedTotalScore,
-                                totalQuestions,
-                                percentage),
-                        Notification.NotificationType.ATTEMPT_COMPLETED,
-                        attempt.getId()      // relatedEntityId = attemptId
-                );
-            }
+        // Оба побочных эффекта привязаны к успешному commit и к единственному
+        // переходу из IN_PROGRESS под row lock.
+        eventPublisher.publishEvent(new TestAttemptFinalizedEvent(attempt.getId(), attempt.getStatus()));
+        if (!timedOut) {
+            notifyManagersAttemptCompleted(attempt);
         }
-        // =============================================
 
-        return getTestResults(attemptId, username);
+        log.info("Завершена попытка ID {} со статусом {} и баллом {}",
+                attempt.getId(), attempt.getStatus(), attempt.getTotalScore());
+    }
+
+    private void notifyManagersAttemptCompleted(TestAttempt attempt) {
+        List<User> managers = managerService.getManagersForTester(attempt.getUser().getId());
+        if (managers.isEmpty()) return;
+
+        int totalQuestions = attempt.getTotalQuestions() != null
+                ? attempt.getTotalQuestions()
+                : attempt.getTest().getQuestions().size();
+        double percentage = totalQuestions > 0
+                ? (double) attempt.getTotalScore() / totalQuestions * 100
+                : 0;
+        String fullName = attempt.getUser().getFullName();
+        String message = String.format("Тестировщик %s завершил тест «%s» с результатом %d/%d (%.1f%%)",
+                fullName, attempt.getTest().getTitle(), attempt.getTotalScore(), totalQuestions, percentage);
+
+        for (User manager : managers) {
+            notificationService.createNotification(manager, message,
+                    Notification.NotificationType.ATTEMPT_COMPLETED, attempt.getId());
+        }
+    }
+
+    private void assertAttemptOwner(TestAttempt attempt, String username) {
+        if (!attempt.getUser().getUsername().equals(username)) {
+            throw new RuntimeException("Нет доступа к этой попытке");
+        }
     }
 
     /**
@@ -511,21 +578,26 @@ public class TestPassingService {
         User user = userRepository.findByUsername(username)
                 .orElseThrow(() -> new RuntimeException("Пользователь не найден"));
 
+        page = PaginationUtils.normalizePage(page);
+        size = PaginationUtils.normalizeSize(size);
         Pageable pageable = PageRequest.of(page, size, Sort.by("startTime").descending());
-        Page<TestHistoryDTO> historyPage = testAttemptRepository.findTestHistoryDTOsByUserId(user.getId(), pageable);
-
-        if (status != null && !status.isEmpty()) {
+        TestAttempt.AttemptStatus attemptStatus = null;
+        if (status != null && !status.isBlank()) {
             try {
-                TestAttempt.AttemptStatus attemptStatus = TestAttempt.AttemptStatus.valueOf(status);
-                List<TestHistoryDTO> filtered = historyPage.getContent().stream()
-                        .filter(dto -> dto.getStatus() == attemptStatus)
-                        .collect(Collectors.toList());
-                historyPage = new PageImpl<>(filtered, pageable, filtered.size());
-            } catch (IllegalArgumentException e) {
-                // Если передан некорректный статус – возвращаем все
-                historyPage = testAttemptRepository.findTestHistoryDTOsByUserId(user.getId(), pageable);
+                attemptStatus = TestAttempt.AttemptStatus.valueOf(status);
+            } catch (IllegalArgumentException ignored) {
+                // Неизвестный статус трактуем как отсутствие фильтра.
             }
         }
+        // COMPLETED и TIMEOUT отображаются раздельными фильтрами в UI.
+        boolean includeTimeout = false;
+        Page<TestHistoryDTO> historyPage = testAttemptRepository
+                .findTestHistoryDTOsByUserIdAndStatus(
+                        user.getId(),
+                        attemptStatus,
+                        includeTimeout,
+                        TestAttempt.AttemptStatus.TIMEOUT,
+                        pageable);
 
 
 // Собираем ID только незавершённых попыток
@@ -632,6 +704,8 @@ public class TestPassingService {
      */
     @Transactional(readOnly = true)
     public Page<TestInfoDTO> searchTests(String searchTerm, int page, int size) {
+        page = PaginationUtils.normalizePage(page);
+        size = PaginationUtils.normalizeSize(size);
         log.info("Поиск тестов по запросу: '{}', страница: {}, размер: {}", searchTerm, page, size);
 
         if (searchTerm == null || searchTerm.trim().isEmpty()) {
@@ -666,11 +740,12 @@ public class TestPassingService {
     }
 
     /**
-     * Завершает просроченную активную попытку. Возвращает true, если
-     * попытка была завершена именно этим вызовом.
+     * Загружает состояние попытки для страницы прохождения под row lock.
+     * Если deadline прошёл, финализирует попытку до возврата состояния.
+     * Результат: IN_PROGRESS (можно показывать форму) либо terminal status.
      */
     @Transactional
-    public boolean finishIfExpired(Long attemptId, String username) {
+    public TestAttempt.AttemptStatus prepareAttemptPage(Long attemptId, String username) {
         TestAttempt attempt = testAttemptRepository.findByIdForUpdate(attemptId)
                 .orElseThrow(() -> new RuntimeException("Попытка не найдена"));
 
@@ -678,12 +753,10 @@ public class TestPassingService {
             throw new RuntimeException("Нет доступа к этой попытке");
         }
 
-        if (attempt.getStatus() != TestAttempt.AttemptStatus.IN_PROGRESS || !isAttemptExpired(attempt)) {
-            return false;
+        if (attempt.getStatus() == TestAttempt.AttemptStatus.IN_PROGRESS && isAttemptExpired(attempt)) {
+            finalizeAttempt(attempt);
         }
-
-        finishTestAndGetResults(attemptId, username);
-        return true;
+        return attempt.getStatus();
     }
 
     /**

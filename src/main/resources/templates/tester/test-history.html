@@ -50,7 +50,9 @@
                 <a th:href="@{/tester/history(status='', size=${pageSize})}"
                    th:classappend="${selectedStatus == null or #strings.isEmpty(selectedStatus)} ? ' is-active'">Все</a>
                 <a th:href="@{/tester/history(status='COMPLETED', size=${pageSize})}"
-                   th:classappend="${selectedStatus == 'COMPLETED'} ? ' is-active'">Завершенные</a>
+                   th:classappend="${selectedStatus == 'COMPLETED'} ? ' is-active'">Завершённые</a>
+                <a th:href="@{/tester/history(status='TIMEOUT', size=${pageSize})}"
+                   th:classappend="${selectedStatus == 'TIMEOUT'} ? ' is-active'">Время истекло</a>
                 <a th:href="@{/tester/history(status='IN_PROGRESS', size=${pageSize})}"
                    th:classappend="${selectedStatus == 'IN_PROGRESS'} ? ' is-active'">В процессе</a>
             </div>
@@ -88,7 +90,8 @@
                     <td data-label="Тест" class="ap-test-name" th:text="${attempt.testTitle}">Название теста</td>
 
                     <td data-label="Результат">
-                        <div class="ap-score-cell" th:if="${attempt.statusString == 'COMPLETED'}">
+                        <div class="ap-score-cell"
+                             th:if="${attempt.statusString == 'COMPLETED' or attempt.statusString == 'TIMEOUT'}">
                             <div class="ap-score-bar">
                                 <i th:style="'width:' + ${attempt.percentage} + '%'"></i>
                             </div>
@@ -97,7 +100,7 @@
                             <span class="ap-score-pct"
                                   th:text="${#numbers.formatDecimal(attempt.percentage, 1, 1)} + '%'">0,0%</span>
                         </div>
-                        <span th:unless="${attempt.statusString == 'COMPLETED'}" class="ap-muted ap-small">—</span>
+                        <span th:if="${attempt.statusString == 'IN_PROGRESS'}" class="ap-muted ap-small">—</span>
                     </td>
 
                     <td data-label="Длительность" class="ap-date"
@@ -105,18 +108,20 @@
 
                     <td data-label="Статус">
                         <span class="ap-tag ap-ok" th:if="${attempt.statusString == 'COMPLETED'}">Завершён</span>
+                        <span class="ap-tag ap-bad" th:if="${attempt.statusString == 'TIMEOUT'}">Время истекло</span>
                         <span class="ap-tag ap-warn" th:if="${attempt.statusString == 'IN_PROGRESS'}">В процессе</span>
                         <span class="ap-tag ap-neutral"
-                              th:if="${attempt.statusString != 'COMPLETED' and attempt.statusString != 'IN_PROGRESS'}">Неизвестно</span>
+                              th:if="${attempt.statusString == 'CANCELLED' or attempt.statusString == 'UNKNOWN'}">Отменён</span>
                     </td>
 
                     <td data-label="Действия" class="ap-td-actions">
-                        <a th:if="${attempt.statusString == 'COMPLETED'}"
+                        <a th:if="${attempt.statusString == 'COMPLETED' or attempt.statusString == 'TIMEOUT'}"
                            th:href="@{/tester/attempt/{id}/results(id=${attempt.attemptId})}"
-                           class="ap-row-link">Детали →</a>
-                        <a th:if="${attempt.statusString != 'COMPLETED'}"
+                           class="ap-row-link">Результат →</a>
+                        <a th:if="${attempt.statusString == 'IN_PROGRESS'}"
                            th:href="@{/tester/attempt/{id}(id=${attempt.attemptId})}"
                            class="ap-row-link">Продолжить →</a>
+                        <span th:if="${attempt.statusString == 'CANCELLED'}" class="ap-muted ap-small">—</span>
                     </td>
                 </tr>
 

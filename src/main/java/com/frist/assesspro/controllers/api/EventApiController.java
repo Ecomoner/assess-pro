@@ -50,16 +50,25 @@ public class EventApiController {
 
     // Обновить (только CREATOR)
     @PutMapping("/{id}")
-    @PreAuthorize("hasRole('CREATOR')")
-    public ResponseEntity<EventDTO> updateEvent(@PathVariable Long id, @RequestBody EventDTO dto) {
-        return ResponseEntity.ok(eventService.updateEvent(id, dto));
+    @PreAuthorize("hasAnyRole('CREATOR', 'ADMIN')")
+    public ResponseEntity<EventDTO> updateEvent(
+            @PathVariable Long id,
+            @RequestBody EventDTO dto,
+            @AuthenticationPrincipal UserDetails userDetails) {
+        User requester = userService.findByUsername(userDetails.getUsername())
+                .orElseThrow(() -> new RuntimeException("Пользователь не найден"));
+        return ResponseEntity.ok(eventService.updateEvent(id, dto, requester));
     }
 
-    // Удалить (только CREATOR)
+    // CREATOR управляет своими событиями; ADMIN — любыми.
     @DeleteMapping("/{id}")
-    @PreAuthorize("hasRole('CREATOR')")
-    public ResponseEntity<Void> deleteEvent(@PathVariable Long id) {
-        eventService.deleteEvent(id);
+    @PreAuthorize("hasAnyRole('CREATOR', 'ADMIN')")
+    public ResponseEntity<Void> deleteEvent(
+            @PathVariable Long id,
+            @AuthenticationPrincipal UserDetails userDetails) {
+        User requester = userService.findByUsername(userDetails.getUsername())
+                .orElseThrow(() -> new RuntimeException("Пользователь не найден"));
+        eventService.deleteEvent(id, requester);
         return ResponseEntity.noContent().build();
     }
 

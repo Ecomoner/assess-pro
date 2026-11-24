@@ -183,8 +183,19 @@ public class MaterialService {
                 .orElseThrow(() -> new RuntimeException("Материал не найден"));
     }
 
+    /** Материал разрешено отдавать пользователю только из активного раздела. */
+    @Transactional(readOnly = true)
+    public Material getViewableMaterial(Long materialId) {
+        Material material = getMaterialById(materialId);
+        if (!material.getSection().isActive()) {
+            throw new org.springframework.security.access.AccessDeniedException(
+                    "Материал временно недоступен");
+        }
+        return material;
+    }
+
     /**
-     * Получить входной поток PDF-файла для скачивания.
+     * Получить входной поток PDF-файла для отображения.
      */
     public InputStream getPdfInputStream(Long materialId) throws Exception {
         Material material = getMaterialById(materialId);

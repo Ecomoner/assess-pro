@@ -32,9 +32,13 @@ public class NotificationController {
     }
 
     @PostMapping("/{id}/read")
-    public ResponseEntity<Void> markAsRead(@PathVariable Long id) {
-        notificationService.markAsRead(id);
-        return ResponseEntity.ok().build();
+    public ResponseEntity<Void> markAsRead(
+            @PathVariable Long id,
+            @AuthenticationPrincipal UserDetails userDetails) {
+        Long userId = userService.getUserIdByUsername(userDetails.getUsername());
+        // Same response for missing and чужое уведомление: не раскрываем его existence.
+        notificationService.markAsRead(id, userId);
+        return ResponseEntity.noContent().build();
     }
 
     @DeleteMapping("/read/clear")

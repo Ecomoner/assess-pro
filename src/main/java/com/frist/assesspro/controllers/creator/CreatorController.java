@@ -89,6 +89,8 @@ public class CreatorController {
             Model model,
             @AuthenticationPrincipal UserDetails userDetails) {
 
+        page = PaginationUtils.normalizePage(page);
+        size = PaginationUtils.normalizeSize(size);
         Pageable pageable = PageRequest.of(page, size, Sort.by(sort).descending());
 
 

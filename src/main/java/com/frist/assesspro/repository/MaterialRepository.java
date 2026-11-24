@@ -13,4 +13,6 @@ public interface MaterialRepository  extends JpaRepository<Material, Long> {
 
     @Query("SELECT COALESCE(MAX(m.orderIndex), 0) FROM Material m WHERE m.section.id = :sectionId")
     Optional<Integer> findMaxOrderIndexBySectionId(@Param("sectionId") Long sectionId);
+
+    boolean existsByIdAndSectionActiveTrue(Long id);
 }
