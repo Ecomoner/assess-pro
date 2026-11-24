@@ -70,7 +70,7 @@ public class TesterAggregatedStatisticsController {
 
         } catch (Exception e) {
             log.error("Ошибка при загрузке агрегированной статистики", e);
-            return "redirect:/creator/tests/" + testId + "/statistics?error=" + e.getMessage();
+            return "redirect:/creator/tests/" + testId + "/statistics?error=statistics_unavailable";
         }
     }
 
@@ -106,7 +106,7 @@ public class TesterAggregatedStatisticsController {
 
         } catch (Exception e) {
             log.error("Ошибка при загрузке агрегированной статистики тестировщика", e);
-            return "redirect:/creator/tests/" + testId + "/statistics/aggregated/testers?error=" + e.getMessage();
+            return "redirect:/creator/tests/" + testId + "/statistics/aggregated/testers?error=statistics_unavailable";
         }
     }
 

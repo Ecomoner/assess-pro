@@ -86,7 +86,7 @@ public class ManagerController {
         }
 
         String requestId = UUID.randomUUID().toString();
-        pdfExportService.generateTesterFullStatistics(tester, attempts, requestId);
+        pdfExportService.generateTesterFullStatistics(tester, attempts, requestId, principal.getName());
         return ResponseEntity.ok(Map.of("requestId", requestId, "message", "Полный отчёт по тестировщику готовится..."));
     }
 

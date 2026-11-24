@@ -294,9 +294,10 @@ public class AdminController {
             @ApiResponse(responseCode = "500", description = "Внутренняя ошибка сервера")
     })
     @PostMapping("/statistics/export")
-    public ResponseEntity<Map<String, String>> requestAppStatisticsExport() {
+    public ResponseEntity<Map<String, String>> requestAppStatisticsExport(
+            @AuthenticationPrincipal UserDetails userDetails) {
         String requestId = UUID.randomUUID().toString();
-        asyncPdfExportService.generateAppStatistics(requestId);
+        asyncPdfExportService.generateAppStatistics(requestId, userDetails.getUsername());
         return ResponseEntity.ok(Map.of("requestId", requestId, "message", "Отчёт формируется"));
     }
 
@@ -307,10 +308,12 @@ public class AdminController {
             @ApiResponse(responseCode = "500", description = "Внутренняя ошибка сервера")
     })
     @PostMapping("/users/export")
-    public ResponseEntity<Map<String, String>> requestUsersListExport(@RequestParam(required = false) String role,
-                                                                      @RequestParam(required = false) Boolean active) {
+    public ResponseEntity<Map<String, String>> requestUsersListExport(
+            @RequestParam(required = false) String role,
+            @RequestParam(required = false) Boolean active,
+            @AuthenticationPrincipal UserDetails userDetails) {
         String requestId = UUID.randomUUID().toString();
-        asyncPdfExportService.generateUsersList(role, active, requestId);
+        asyncPdfExportService.generateUsersList(role, active, requestId, userDetails.getUsername());
         return ResponseEntity.ok(Map.of("requestId", requestId, "message", "Отчёт формируется"));
     }
 }

@@ -8,6 +8,7 @@ import com.frist.assesspro.entity.TestAttempt;
 import com.frist.assesspro.entity.User;
 import com.frist.assesspro.mapper.UserMapper;
 import com.frist.assesspro.repository.*;
+import com.frist.assesspro.security.UserSessionService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
@@ -34,6 +35,7 @@ public class AdminService {
     private final PasswordEncoder passwordEncoder;
     private final ProjectRepository projectRepository;
     private final UserMapper  userMapper;
+    private final UserSessionService userSessionService;
 
     // ============= УПРАВЛЕНИЕ ПОЛЬЗОВАТЕЛЯМИ =============
 
@@ -123,6 +125,9 @@ public class AdminService {
 
         log.info("Администратор {} обновляет пользователя: {}", adminUsername, user.getUsername());
 
+        String previousRole = user.getRole();
+        boolean passwordChanged = dto.getPassword() != null && !dto.getPassword().trim().isEmpty();
+
         // Обновляем только разрешенные поля
         if (dto.getFirstName() != null) {
             user.setFirstName(dto.getFirstName().trim());
@@ -151,6 +156,15 @@ public class AdminService {
             user.setProject(null);
         }
         User updatedUser = userRepository.save(user);
+
+        // Смена роли или пароля должна применяться сразу: старая сессия не
+        // должна сохранять прежние полномочия/креды.
+        boolean roleChanged = previousRole != null && !previousRole.equals(updatedUser.getRole());
+        boolean deactivated = !Boolean.TRUE.equals(updatedUser.getIsActive());
+        if (roleChanged || passwordChanged || deactivated) {
+            userSessionService.expireAllSessions(updatedUser.getUsername());
+        }
+
         log.info("Пользователь {} обновлён, проект: {}",
                 updatedUser.getUsername(),
                 updatedUser.getProject() != null ? updatedUser.getProject().getName() : "нет");
@@ -173,6 +187,11 @@ public class AdminService {
 
         user.setIsActive(active);
         User updatedUser = userRepository.save(user);
+
+        // Деактивированный пользователь не должен доживать текущую сессию.
+        if (!active) {
+            userSessionService.expireAllSessions(user.getUsername());
+        }
 
         log.info("Администратор {} {} пользователя {}",
                 adminUsername, active ? "активировал" : "деактивировал", user.getUsername());

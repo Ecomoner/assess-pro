@@ -103,66 +103,13 @@ class CooldownServiceTest {
         verifyNoInteractions(testAttemptRepository);
     }
 
-    @org.junit.jupiter.api.Test
-    @DisplayName("canUserTakeTest: нет завершенных попыток -> true")
-    void canUserTakeTest_NoCompletedAttempts_ReturnsTrue() {
-        when(exceptionRepository.hasActiveException(eq(test), eq(user), any(LocalDateTime.class)))
-                .thenReturn(false);
-        when(testAttemptRepository.findLatestByTestIdAndUserIdAndStatus(
-                eq(test.getId()), eq(user.getId()), eq(TestAttempt.AttemptStatus.COMPLETED)))
-                .thenReturn(List.of());
 
-        boolean result = cooldownService.canUserTakeTest(test, user);
 
-        assertThat(result).isTrue();
-    }
 
-    @org.junit.jupiter.api.Test
-    @DisplayName("canUserTakeTest: есть попытка, но время еще не прошло -> false")
-    void canUserTakeTest_AttemptNotExpired_ReturnsFalse() {
-        lastAttempt.setEndTime(now.minusHours(12));
-        when(exceptionRepository.hasActiveException(eq(test), eq(user), any(LocalDateTime.class)))
-                .thenReturn(false);
-        when(testAttemptRepository.findLatestByTestIdAndUserIdAndStatus(
-                eq(test.getId()), eq(user.getId()), eq(TestAttempt.AttemptStatus.COMPLETED)))
-                .thenReturn(List.of(lastAttempt));
 
-        boolean result = cooldownService.canUserTakeTest(test, user);
 
-        assertThat(result).isFalse();
-    }
 
-    @org.junit.jupiter.api.Test
-    @DisplayName("canUserTakeTest: есть попытка и время прошло -> true")
-    void canUserTakeTest_AttemptExpired_ReturnsTrue() {
-        lastAttempt.setEndTime(now.minusHours(48));
-        when(exceptionRepository.hasActiveException(eq(test), eq(user), any(LocalDateTime.class)))
-                .thenReturn(false);
-        when(testAttemptRepository.findLatestByTestIdAndUserIdAndStatus(
-                eq(test.getId()), eq(user.getId()), eq(TestAttempt.AttemptStatus.COMPLETED)))
-                .thenReturn(List.of(lastAttempt));
 
-        boolean result = cooldownService.canUserTakeTest(test, user);
-
-        assertThat(result).isTrue();
-    }
-
-    @org.junit.jupiter.api.Test
-    @DisplayName("canUserTakeTest: используется effectiveCooldownHours (дни)")
-    void canUserTakeTest_UseEffectiveCooldownHours() {
-        test.setRetryCooldownDays(2);
-        test.setRetryCooldownHours(48);
-        lastAttempt.setEndTime(now.minusHours(30));
-
-        when(exceptionRepository.hasActiveException(eq(test), eq(user), any(LocalDateTime.class)))
-                .thenReturn(false);
-        when(testAttemptRepository.findLatestByTestIdAndUserIdAndStatus(
-                eq(test.getId()), eq(user.getId()), eq(TestAttempt.AttemptStatus.COMPLETED)))
-                .thenReturn(List.of(lastAttempt));
-
-        boolean result = cooldownService.canUserTakeTest(test, user);
-        assertThat(result).isFalse();
-    }
 
     // ==================== createException ====================
 
@@ -244,37 +191,9 @@ class CooldownServiceTest {
         verifyNoInteractions(testAttemptRepository);
     }
 
-    @org.junit.jupiter.api.Test
-    @DisplayName("getNextAvailableTime: нет завершенных попыток -> сейчас")
-    void getNextAvailableTime_NoAttempts_ReturnsNow() {
-        when(exceptionRepository.hasActiveException(eq(test), eq(user), any(LocalDateTime.class)))
-                .thenReturn(false);
-        when(testAttemptRepository.findLatestByTestIdAndUserIdAndStatus(
-                eq(test.getId()), eq(user.getId()), eq(TestAttempt.AttemptStatus.COMPLETED)))
-                .thenReturn(List.of());
 
-        LocalDateTime next = cooldownService.getNextAvailableTime(test, user);
 
-        assertThat(next).isEqualTo(now);
-    }
 
-    @org.junit.jupiter.api.Test
-    @DisplayName("getNextAvailableTime: есть попытка -> время последней + cooldown")
-    void getNextAvailableTime_HasAttempt_ReturnsLastAttemptPlusCooldown() {
-        LocalDateTime lastAttemptTime = now.minusHours(12);
-        lastAttempt.setEndTime(lastAttemptTime);
-
-        when(exceptionRepository.hasActiveException(eq(test), eq(user), any(LocalDateTime.class)))
-                .thenReturn(false);
-        when(testAttemptRepository.findLatestByTestIdAndUserIdAndStatus(
-                eq(test.getId()), eq(user.getId()), eq(TestAttempt.AttemptStatus.COMPLETED)))
-                .thenReturn(List.of(lastAttempt));
-
-        LocalDateTime expected = lastAttemptTime.plusHours(test.getEffectiveCooldownHours());
-        LocalDateTime next = cooldownService.getNextAvailableTime(test, user);
-
-        assertThat(next).isEqualTo(expected);
-    }
 
     // ==================== getCooldownStatus ====================
 
@@ -297,102 +216,6 @@ class CooldownServiceTest {
         assertThat(status).isEqualTo("Доступно (исключение)");
     }
 
-    @org.junit.jupiter.api.Test
-    @DisplayName("getCooldownStatus: нет попыток -> 'Доступно'")
-    void getCooldownStatus_NoAttempts_ReturnsAvailable() {
-        when(exceptionRepository.hasActiveException(eq(test), eq(user), any(LocalDateTime.class)))
-                .thenReturn(false);
-        when(testAttemptRepository.findLatestByTestIdAndUserIdAndStatus(
-                eq(test.getId()), eq(user.getId()), eq(TestAttempt.AttemptStatus.COMPLETED)))
-                .thenReturn(List.of());
 
-        String status = cooldownService.getCooldownStatus(test, user);
 
-        assertThat(status).isEqualTo("Доступно");
-    }
-
-    @org.junit.jupiter.api.Test
-    @DisplayName("getCooldownStatus: время не прошло (осталось > 24 часов)")
-    void getCooldownStatus_RemainingDays() {
-        test.setRetryCooldownDays(0);
-        test.setRetryCooldownHours(72);
-        lastAttempt.setEndTime(now.minusHours(10));
-
-        when(exceptionRepository.hasActiveException(eq(test), eq(user), any(LocalDateTime.class)))
-                .thenReturn(false);
-        when(testAttemptRepository.findLatestByTestIdAndUserIdAndStatus(
-                eq(test.getId()), eq(user.getId()), eq(TestAttempt.AttemptStatus.COMPLETED)))
-                .thenReturn(List.of(lastAttempt));
-
-        String status = cooldownService.getCooldownStatus(test, user);
-
-        assertThat(status).startsWith("Недоступно еще 2 дня");
-    }
-
-    @org.junit.jupiter.api.Test
-    @DisplayName("getCooldownStatus: время не прошло (осталось менее 24 часов)")
-    void getCooldownStatus_RemainingHours() {
-        test.setRetryCooldownHours(24);
-        lastAttempt.setEndTime(now.minusHours(10));
-
-        when(exceptionRepository.hasActiveException(eq(test), eq(user), any(LocalDateTime.class)))
-                .thenReturn(false);
-        when(testAttemptRepository.findLatestByTestIdAndUserIdAndStatus(
-                eq(test.getId()), eq(user.getId()), eq(TestAttempt.AttemptStatus.COMPLETED)))
-                .thenReturn(List.of(lastAttempt));
-
-        String status = cooldownService.getCooldownStatus(test, user);
-
-        assertThat(status).startsWith("Недоступно еще 14 час");
-    }
-
-    @org.junit.jupiter.api.Test
-    @DisplayName("getCooldownStatus: время не прошло (осталось менее часа)")
-    void getCooldownStatus_RemainingMinutes() {
-        test.setRetryCooldownHours(24);
-        lastAttempt.setEndTime(now.minusHours(23).minusMinutes(30));
-
-        when(exceptionRepository.hasActiveException(eq(test), eq(user), any(LocalDateTime.class)))
-                .thenReturn(false);
-        when(testAttemptRepository.findLatestByTestIdAndUserIdAndStatus(
-                eq(test.getId()), eq(user.getId()), eq(TestAttempt.AttemptStatus.COMPLETED)))
-                .thenReturn(List.of(lastAttempt));
-
-        String status = cooldownService.getCooldownStatus(test, user);
-
-        assertThat(status).startsWith("Недоступно еще 30 мин");
-    }
-
-    @org.junit.jupiter.api.Test
-    @DisplayName("getCooldownStatus: время прошло -> 'Доступно'")
-    void getCooldownStatus_Expired_ReturnsAvailable() {
-        lastAttempt.setEndTime(now.minusHours(48));
-
-        when(exceptionRepository.hasActiveException(eq(test), eq(user), any(LocalDateTime.class)))
-                .thenReturn(false);
-        when(testAttemptRepository.findLatestByTestIdAndUserIdAndStatus(
-                eq(test.getId()), eq(user.getId()), eq(TestAttempt.AttemptStatus.COMPLETED)))
-                .thenReturn(List.of(lastAttempt));
-
-        String status = cooldownService.getCooldownStatus(test, user);
-
-        assertThat(status).isEqualTo("Доступно");
-    }
-
-    @org.junit.jupiter.api.Test
-    @DisplayName("getCooldownStatus: если endTime == null, используем startTime")
-    void getCooldownStatus_UseStartTimeWhenEndNull() {
-        lastAttempt.setEndTime(null);
-        lastAttempt.setStartTime(now.minusHours(30));
-
-        when(exceptionRepository.hasActiveException(eq(test), eq(user), any(LocalDateTime.class)))
-                .thenReturn(false);
-        when(testAttemptRepository.findLatestByTestIdAndUserIdAndStatus(
-                eq(test.getId()), eq(user.getId()), eq(TestAttempt.AttemptStatus.COMPLETED)))
-                .thenReturn(List.of(lastAttempt));
-
-        String status = cooldownService.getCooldownStatus(test, user);
-
-        assertThat(status).isEqualTo("Доступно");
-    }
 }

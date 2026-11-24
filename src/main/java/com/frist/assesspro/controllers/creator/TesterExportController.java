@@ -53,12 +53,12 @@ public class TesterExportController {
                 return ResponseEntity.badRequest().body(Map.of("error", "Нет попыток для экспорта"));
             }
             String requestId = UUID.randomUUID().toString();
-            asyncPdfExportService.generateTesterFullStatistics(tester, allAttempts, requestId);
+            asyncPdfExportService.generateTesterFullStatistics(tester, allAttempts, requestId, userDetails.getUsername());
             return ResponseEntity.ok(Map.of("requestId", requestId, "message", "Полный отчёт по тестировщику готовится..."));
         } catch (Exception e) {
             log.error("Ошибка при запуске экспорта полной статистики", e);
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                    .body(Map.of("error", "Внутренняя ошибка: " + e.getMessage()));
+                    .body(Map.of("error", "Не удалось сформировать отчёт"));
         }
 
 }

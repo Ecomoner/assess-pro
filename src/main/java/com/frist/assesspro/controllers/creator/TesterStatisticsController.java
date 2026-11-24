@@ -160,7 +160,7 @@ public class TesterStatisticsController {
         String testerFullName = tester != null ? tester.getFullName() : detailedAnswers.getTesterUsername();
 
         String requestId = UUID.randomUUID().toString();
-        asyncPdfExportService.generateTesterAttemptPdf(detailedAnswers, testerFullName, requestId);
+        asyncPdfExportService.generateTesterAttemptPdf(detailedAnswers, testerFullName, requestId, userDetails.getUsername());
 
         return ResponseEntity.ok(Map.of(
                 "requestId", requestId,

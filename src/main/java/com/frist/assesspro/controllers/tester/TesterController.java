@@ -11,7 +11,7 @@ import com.frist.assesspro.repository.TestAttemptRepository;
 import com.frist.assesspro.repository.TestRepository;
 import com.frist.assesspro.repository.UserAnswerRepository;
 import com.frist.assesspro.service.*;
-import com.frist.assesspro.util.TestConstants;
+import com.frist.assesspro.util.PaginationUtils;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
@@ -217,8 +217,10 @@ public class TesterController {
 
             return String.format("{\"status\": \"success\", \"message\": \"Ответ сохранен\", \"completed\": %b}", isCompleted);
         } catch (Exception e) {
+            // Текст исключения остаётся в серверном логе: клиенту уходит
+            // обезличенное сообщение, без SQL и внутренних деталей.
             log.error("Ошибка при сохранении ответа", e);
-            return "{\"status\": \"error\", \"message\": \"" + e.getMessage() + "\"}";
+            return "{\"status\": \"error\", \"message\": \"Не удалось сохранить ответ\"}";
         }
     }
 
@@ -486,7 +488,7 @@ public class TesterController {
             @AuthenticationPrincipal UserDetails userDetails) {
         List<TestHistoryDTO> history = testPassingService.getUserTestHistory(userDetails.getUsername());
         return history.stream()
-                .filter(attempt -> TestConstants.STATUS_IN_PROGRESS.equals(attempt.getStatus()))
+                .filter(attempt -> TestAttempt.AttemptStatus.IN_PROGRESS == attempt.getStatus())
                 .findFirst()
                 .orElse(null);
     }

@@ -69,7 +69,7 @@ public class ManagerTestStatisticsController {
         managerService.assertManagerCanViewTest(testId, principal.getName());
         Test test = testService.getTestByIdWithoutOwnershipCheck(testId);
         String requestId = UUID.randomUUID().toString();
-        asyncPdfExportService.generateManagerTestStatistics(test, principal.getName(), testerUsername, null, requestId);
+        asyncPdfExportService.generateManagerTestStatistics(test, principal.getName(), testerUsername, null, requestId, principal.getName());
         return ResponseEntity.ok(Map.of("requestId", requestId, "message", "Отчёт формируется"));
     }
 
@@ -91,7 +91,7 @@ public class ManagerTestStatisticsController {
         String testerFullName = tester != null ? tester.getFullName() : dto.getTesterUsername();
 
         String requestId = UUID.randomUUID().toString();
-        asyncPdfExportService.generateTesterAttemptPdf(dto, testerFullName, requestId);
+        asyncPdfExportService.generateTesterAttemptPdf(dto, testerFullName, requestId, principal.getName());
 
         return ResponseEntity.ok(Map.of(
                 "requestId", requestId,

@@ -444,7 +444,7 @@ public class CreatorController {
                 .orElseThrow(() -> new RuntimeException("Тест не найден"));
 
         String requestId = UUID.randomUUID().toString();
-        asyncPdfExportService.generateTestStatistics(test, testerUsername, categoryId, requestId);
+        asyncPdfExportService.generateTestStatistics(test, testerUsername, categoryId, requestId, userDetails.getUsername());
 
         return ResponseEntity.ok(Map.of(
                 "requestId", requestId,

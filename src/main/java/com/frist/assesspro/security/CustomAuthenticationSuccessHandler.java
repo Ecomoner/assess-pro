@@ -22,9 +22,9 @@ public class CustomAuthenticationSuccessHandler implements AuthenticationSuccess
 
         String username = authentication.getName();
         String remoteAddr = request.getRemoteAddr();
-        String sessionId = request.getSession().getId();
 
-        log.info("Успешный вход пользователя: {} (IP: {}, sessionId: {})", username, remoteAddr, sessionId);
+        // Идентификатор сессии в лог не пишем: это учётный секрет.
+        log.info("Успешный вход пользователя: {} (IP: {})", username, remoteAddr);
 
 
         response.sendRedirect("/dashboard");

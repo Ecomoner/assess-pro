@@ -25,6 +25,11 @@ public class DataInitializer implements CommandLineRunner {
     @Override
     public void run(String... args) {
         log.info("Инициализация начальных данных...");
+        // Демо-учётки создаются во всех профилях по решению команды.
+        // Предупреждение нужно, чтобы пароль по умолчанию не попал в prod незаметно.
+        log.warn("Создаются демонстрационные учётные записи с паролями по умолчанию "
+                + "(admin/tester/creator). Для продуктивного контура это недопустимо: "
+                + "смените пароли сразу после первого запуска.");
         // Создаем администратора, если его нет
         if (!userRepository.existsByUsername("admin")) {
             User admin = new User();

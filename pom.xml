@@ -242,6 +242,10 @@
                 <configuration>
                     <source>${java.version}</source>
                     <target>${java.version}</target>
+                    <!-- Spring 6+ (в т.ч. Spring 7) не восстанавливает имена
+                         @PathVariable/@RequestParam без MethodParameters.
+                         Без этого флага приложение не поднимется. -->
+                    <parameters>true</parameters>
                     <annotationProcessorPaths>
                         <!-- Lombok -->
                         <path>
