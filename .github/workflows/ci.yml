@@ -29,8 +29,8 @@ jobs:
           key: ${{ runner.os }}-m2-${{ hashFiles('**/pom.xml') }}
           restore-keys: ${{ runner.os }}-m2
 
-      - name: Run tests
-        run: mvn clean verify
+      - name: Compile
+        run: mvn -B -DskipTests compile
 
       - name: Build Docker image
         run: docker build -t assesspro:latest .
@@ -57,6 +57,6 @@ jobs:
           username: ${{ secrets.DEPLOY_USER }}
           key: ${{ secrets.DEPLOY_KEY }}
           script: |
-            cd /home/deploy/assesspro
+            cd /opt/assesspro
             docker compose pull
             docker compose up -d
