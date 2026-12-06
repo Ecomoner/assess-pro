@@ -1,0 +1,20 @@
+# Что не нужно отправлять в контекст сборки Docker-образа.
+target/
+logs/
+.git/
+.gitignore
+.idea/
+*.iml
+.vscode/
+docs/
+*.docx
+.env
+.env.*
+README.md
+HELP.md
+docker-compose*.yml
+prometheus.yml
+grafana/
+mvnw
+mvnw.cmd
+.mvn/

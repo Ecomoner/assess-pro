@@ -22,6 +22,12 @@ public interface NotificationRepository extends JpaRepository<Notification,Long>
 
     void deleteByUserIdAndIsReadTrue(Long userId);
 
+    /** Помечает все непрочитанные уведомления пользователя прочитанными. */
+    @Modifying
+    @Query("UPDATE Notification n SET n.isRead = true " +
+            "WHERE n.user.id = :userId AND n.isRead = false")
+    int markAllAsRead(@Param("userId") Long userId);
+
     boolean existsByUserIdAndTypeAndRelatedEntityId(Long id, Notification.NotificationType type, Long relatedEntityId);
 
     @Query("SELECT n.user.id FROM Notification n " +

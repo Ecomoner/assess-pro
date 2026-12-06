@@ -1,13 +1,14 @@
 spring:
   datasource:
-    url: ${DB_URL:jdbc:postgresql://localhost:5434/prod_db?currentSchema=assess_pro_db_production}
-    username: ${DB_USERNAME:prod_user}
-    password: ${DB_PASSWORD:}
+    # Managed-база в облаке: схема public, отдельная схема не создаётся.
+    url: ${DB_URL}
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
     driver-class-name: org.postgresql.Driver
     hikari:
       connection-timeout: 30000
-      maximum-pool-size: 20
-      minimum-idle: 10
+      maximum-pool-size: 10
+      minimum-idle: 2
   jpa:
     show-sql: false
     hibernate:
@@ -16,21 +17,26 @@ spring:
       hibernate:
         format_sql: false
         use_sql_comments: false
+        # Схема берётся из подключения (public в managed-БД).
+        default_schema: public
   liquibase:
     enabled: true
     change-log: classpath:db/changelog/master.yaml
-    contexts: production
+    default-schema: public
+    # contexts намеренно НЕ задаётся: ни один changeSet не размечен
+    # контекстом, и фильтр по контексту отменил бы все миграции.
     drop-first: false
   thymeleaf:
     cache: true
   devtools:
     restart:
       enabled: false
+  # Отправка писем в демо-окружении отключена: SMTP-сервера нет.
   mail:
-    host: mailhog
-    port: 1025
-    username:
-    password:
+    host: ${MAIL_HOST:localhost}
+    port: ${MAIL_PORT:1025}
+    username: ${MAIL_USERNAME:}
+    password: ${MAIL_PASSWORD:}
     properties:
       mail:
         smtp:
@@ -39,12 +45,14 @@ spring:
             enable: false
 
 app:
-  base-url: ${APP_BASE_URL:http://localhost:8080}
+  base-url: ${APP_BASE_URL}
 server:
   forward-headers-strategy: native
+  # Доверяем заголовкам прокси-платформы при формировании ссылок.
+  tomcat:
+    max-http-form-post-size: 10MB
 
 # В production все секреты обязательны и берутся только из окружения.
-# Приложение не стартует с «дефолтными» кредами.
 minio:
   endpoint: ${MINIO_ENDPOINT}
   access-key: ${MINIO_ACCESS_KEY}
@@ -52,6 +60,9 @@ minio:
   bucket-name: ${MINIO_BUCKET:assesspro-materials}
   secure: ${MINIO_SECURE:true}
 logging:
+  # В контейнере пишем только в stdout: платформа собирает логи сама.
+  file:
+    name:
   level:
     com.frist.assesspro: INFO
     org.hibernate.SQL: WARN

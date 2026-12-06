@@ -45,7 +45,7 @@ public class TestService {
     /**
      * Создание нового теста
      */
-    @CacheEvict(value = "publishedTests", allEntries = true)
+    @CacheEvict(value = {"publishedTests", "creatorStats"}, allEntries = true)
     @Transactional
     public Test createTest(TestDTO testDTO, String username) {
 
@@ -175,7 +175,7 @@ public class TestService {
     /**
      * Обновление теста
      */
-    @CacheEvict(value = "publishedTests", allEntries = true)
+    @CacheEvict(value = {"publishedTests", "creatorStats"}, allEntries = true)
     @Transactional
     public Test updateTest(Long testId, TestUpdateDTO updateDTO, String username) {
         Test existingTest = testRepository.findById(testId)
@@ -245,7 +245,7 @@ public class TestService {
     /**
      * Публикация/снятие с публикации теста
      */
-    @CacheEvict(value = "publishedTests", allEntries = true)
+    @CacheEvict(value = {"publishedTests", "creatorStats"}, allEntries = true)
     @Transactional
     public Test switchPublishStatus(Long testId, String username, boolean publish) {
         User creator = userRepository.findByUsername(username)
@@ -295,7 +295,7 @@ public class TestService {
     /**
      * Удаление теста
      */
-    @CacheEvict(value = "publishedTests", allEntries = true)
+    @CacheEvict(value = {"publishedTests", "creatorStats"}, allEntries = true)
     @Transactional
     public void deleteTest(Long testId, String username) {
         log.info("Удаление теста ID: {} пользователем: {}", testId, username);

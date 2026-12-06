@@ -35,7 +35,6 @@ public class TestAttemptFinalizationSideEffects {
             metricsService.incrementTestsCompleted();
         }
         evict("testerStatistics");
-        evict("testerStats");
 
         if (event.status() != TestAttempt.AttemptStatus.TIMEOUT) {
             return;

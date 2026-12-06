@@ -95,6 +95,16 @@ public class NotificationService {
         notificationRepository.deleteByUserIdAndIsReadTrue(userId);
     }
 
+    /**
+     * Отмечает все непрочитанные уведомления пользователя прочитанными.
+     * Используется кнопкой «Очистить» в панели уведомлений: панель показывает
+     * только непрочитанные, поэтому очистка списка = отметить их прочитанными.
+     */
+    @Transactional
+    public int markAllAsRead(Long userId) {
+        return notificationRepository.markAllAsRead(userId);
+    }
+
     @Transactional(readOnly = true)
     public long getUnreadCount(Long userId) {
         return notificationRepository.countByUserIdAndIsReadFalse(userId);

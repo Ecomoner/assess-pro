@@ -2,38 +2,24 @@
 <html lang="ru" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments/header :: headerModern('Панель менеджера')}"></head>
 <body>
-
 <div class="ap-page ap-shell">
-
     <div class="ap-overlay" id="apOverlay"></div>
-
-    <!-- Sidebar -->
     <aside th:replace="~{fragments/sidebar :: sidebar('MANAGER', 'dashboard')}"></aside>
-
     <main class="ap-main">
-
-        <!-- Action bar -->
         <div th:replace="~{fragments/appbar :: appbar('', '', '')}"></div>
-
-        <!-- Page head -->
         <div class="ap-page-head">
             <h1>Обзор</h1>
             <p>Назначенные вам проекты и последние попытки тестировщиков</p>
         </div>
-
-        <!-- Метрики -->
         <div class="ap-metrics" style="margin-bottom:24px">
-
             <div class="ap-metric">
                 <div class="l">Проекты</div>
                 <div class="v" th:text="${projects != null ? #lists.size(projects) : 0}">0</div>
             </div>
-
             <div class="ap-metric">
                 <div class="l">Попытки в ленте</div>
                 <div class="v" th:text="${recentAttempts != null ? #lists.size(recentAttempts) : 0}">0</div>
             </div>
-
             <div class="ap-metric">
                 <div class="l">Последняя активность</div>
                 <div class="v" style="font-size:18px"
@@ -41,64 +27,46 @@
                                ? '—'
                                : #temporals.format(recentAttempts[0].startTime, 'dd.MM.yy HH:mm')}">—</div>
             </div>
-
         </div>
-
-        <!-- Проекты -->
         <div class="ap-section">
-
             <div class="ap-section-head">
                 <h2>Мои проекты</h2>
                 <span class="ap-xs ap-muted"
                       th:text="'Всего: ' + ${projects != null ? #lists.size(projects) : 0}">Всего: 0</span>
             </div>
-
             <div th:if="${projects == null or #lists.isEmpty(projects)}" class="ap-empty">
                 <svg th:replace="~{fragments/icons :: i-projects}"></svg>
                 <div>У вас пока нет назначенных проектов.</div>
             </div>
-
             <div th:if="${projects != null and !#lists.isEmpty(projects)}" class="ap-active-list">
-
                 <a th:each="project : ${projects}"
                    th:href="@{/manager/projects/{id}(id=${project.id})}"
                    class="ap-active-card">
-
                     <div class="ap-active-top">
                         <div class="ap-active-title" th:text="${project.name}">Название проекта</div>
-
                         <span class="ap-tag ap-ok"
                               th:if="${project.active != null and project.active}">Активен</span>
                         <span class="ap-tag ap-neutral"
                               th:unless="${project.active != null and project.active}">Архив</span>
                     </div>
-
                     <div class="ap-active-meta">
                         <span style="display:inline-flex;width:14px;height:14px;flex-shrink:0;overflow:hidden">
                             <svg th:replace="~{fragments/icons :: i-user}"></svg>
                         </span>
                         <span th:text="${project.manager != null ? project.manager : '—'}">Менеджер</span>
                     </div>
-
                     <span class="ap-btn ap-btn-outline ap-btn-full">
                         Статистика проекта
                         <svg th:replace="~{fragments/icons :: i-arrow-right}"></svg>
                     </span>
-
                 </a>
-
             </div>
-
         </div>
-
-        <!-- Последние попытки -->
         <div class="ap-section">
-
             <div class="ap-section-head">
                 <h2>Последние попытки</h2>
                 <span class="ap-xs ap-muted">5 последних</span>
             </div>
-
             <div class="ap-table-card ap-stack-mobile">
                 <table>
                     <thead>
@@ -112,14 +80,11 @@
                     </thead>
                     <tbody>
                     <tr th:each="attempt : ${recentAttempts}">
-
                         <td data-label="Тестировщик" class="ap-cell-title"
                             th:text="${attempt.testerFullName != null
                                       ? attempt.testerFullName
                                       : attempt.testerUsername}">Тестировщик</td>
-
                         <td data-label="Тест" th:text="${attempt.testTitle}">Тест</td>
-
                         <td data-label="Результат">
                             <div class="ap-score-cell">
                                 <div class="ap-score-bar">
@@ -131,32 +96,24 @@
                                       th:text="${#numbers.formatDecimal(attempt.percentage != null ? attempt.percentage : 0, 1, 1)} + '%'">0,0%</span>
                             </div>
                         </td>
-
                         <td data-label="Дата" class="ap-date"
                             th:text="${attempt.startTime != null
                                       ? #temporals.format(attempt.startTime, 'dd.MM.yy HH:mm')
                                       : '—'}">01.01.24 15:30</td>
-
                         <td data-label="Действия" class="ap-td-actions">
                             <a th:href="@{/manager/tests/{testId}/statistics/tester/{attemptId}(testId=${attempt.testId}, attemptId=${attempt.attemptId})}"
                                class="ap-row-link">Детали →</a>
                         </td>
-
                     </tr>
-
                     <tr th:if="${recentAttempts == null or #lists.isEmpty(recentAttempts)}">
                         <td colspan="5" class="ap-empty-row" data-label="Пусто">Нет недавних попыток</td>
                     </tr>
                     </tbody>
                 </table>
             </div>
-
         </div>
-
     </main>
-
 </div>
-
 <script th:src="@{/js/assesspro-ui.js}"></script>
 <script th:src="@{/js/notifications.js}"></script>
 </body>

@@ -78,9 +78,19 @@
     if (clear) {
         clear.addEventListener('click', function (e) {
             e.preventDefault();
-            fetch('/api/notifications/read/clear', { method: 'DELETE' })
-                .then(load)
-                .catch(function () { });
+            // Панель — это <details>: без preventDefault клик по кнопке
+            // внутри <summary>-области схлопывает её. Не даём закрыться.
+            e.stopPropagation();
+            clear.disabled = true;
+            fetch('/api/notifications/read-all', { method: 'POST' })
+                .then(function (r) {
+                    if (!r.ok) throw new Error('clear');
+                    // Список показывает только непрочитанные, поэтому после
+                    // очистки нужно перерисовать его и счётчик.
+                    load();
+                })
+                .catch(function () { /* тихо: состояние осталось прежним */ })
+                .finally(function () { clear.disabled = false; });
         });
     }
 

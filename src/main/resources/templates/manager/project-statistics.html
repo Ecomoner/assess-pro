@@ -2,27 +2,16 @@
 <html lang="ru" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments/header :: headerModern('Статистика проекта')}"></head>
 <body>
-
 <div class="ap-page ap-shell">
-
     <div class="ap-overlay" id="apOverlay"></div>
-
-    <!-- Sidebar -->
     <aside th:replace="~{fragments/sidebar :: sidebar('MANAGER', 'statistics')}"></aside>
-
     <main class="ap-main">
-
-        <!-- Action bar -->
         <div th:replace="~{fragments/appbar :: appbar('', '', '')}"></div>
-
-        <!-- Хлебные крошки -->
         <nav class="ap-crumbs" aria-label="Хлебные крошки">
             <a th:href="@{/manager/dashboard}">Обзор</a>
             <span class="sep">/</span>
             <span class="cur" th:text="${project.name}">Проект</span>
         </nav>
-
-        <!-- Page head -->
         <div class="ap-page-head">
             <h1 th:text="${project.name}">Название проекта</h1>
             <p>
@@ -31,28 +20,31 @@
                     · менеджер: <span th:text="${project.manager}">—</span>
                 </span>
             </p>
+            <div class="ap-cluster" style="margin-top:12px">
+                <button type="button" id="exportProjectPdf" class="ap-btn ap-btn-dark">
+                    <svg th:replace="~{fragments/icons :: i-download}"></svg>
+                    Экспорт в PDF
+                </button>
+            </div>
+            <div id="exportStatus" class="ap-alert ap-alert-info" style="display:none;margin-top:12px" role="status">
+                <span id="exportStatusText"></span>
+            </div>
         </div>
-
-        <!-- Метрики -->
         <div class="ap-metrics" style="margin-bottom:24px">
-
             <div class="ap-metric">
                 <div class="l">Тестировщиков</div>
                 <div class="v" th:text="${testersCount != null ? testersCount : 0}">0</div>
             </div>
-
             <div class="ap-metric">
                 <div class="l">Завершено попыток</div>
                 <div class="v" th:text="${completedAttempts != null ? completedAttempts : 0}">0</div>
             </div>
-
             <div class="ap-metric">
                 <div class="l">Средний балл</div>
                 <div class="v">
                     <span th:text="${#numbers.formatDecimal(averageScore != null ? averageScore : 0, 1, 1)}">0,0</span><small>%</small>
                 </div>
             </div>
-
             <div class="ap-metric">
                 <div class="l">Статус</div>
                 <div class="v" style="font-size:18px">
@@ -62,18 +54,13 @@
                           th:unless="${project.active != null and project.active}">Архив</span>
                 </div>
             </div>
-
         </div>
-
-        <!-- Тестировщики -->
         <div class="ap-section">
-
             <div class="ap-section-head">
                 <h2>Тестировщики</h2>
                 <span class="ap-xs ap-muted"
                       th:text="'Всего: ' + ${testers != null ? #lists.size(testers) : 0}">Всего: 0</span>
             </div>
-
             <div class="ap-table-card ap-stack-mobile">
                 <table>
                     <thead>
@@ -107,43 +94,93 @@
                                 <span class="ap-score-pct">%</span>
                             </div>
                         </td>
-
                         <td data-label="Последняя попытка" class="ap-date"
                             th:text="${tester.lastAttemptDate != null
                                       ? #temporals.format(tester.lastAttemptDate, 'dd.MM.yyyy HH:mm')
                                       : '—'}">—</td>
-
                         <td data-label="Действия" class="ap-td-actions">
                             <a th:if="${tester.username != null}"
                                th:href="@{/manager/tester/{username}/full-statistics(username=${tester.username})}"
                                class="ap-row-link">Статистика →</a>
                             <span th:unless="${tester.username != null}" class="ap-muted ap-small">—</span>
                         </td>
-
                     </tr>
-
                     <tr th:if="${testers == null or #lists.isEmpty(testers)}">
                         <td colspan="6" class="ap-empty-row" data-label="Пусто">Нет данных</td>
                     </tr>
                     </tbody>
                 </table>
             </div>
-
         </div>
-
-        <!-- Действия -->
         <nav class="ap-cluster" aria-label="Навигация">
             <a th:href="@{/manager/dashboard}" class="ap-btn ap-btn-outline">
                 <svg th:replace="~{fragments/icons :: i-chevron-left}"></svg>
                 К обзору
             </a>
         </nav>
-
     </main>
-
 </div>
-
 <script th:src="@{/js/assesspro-ui.js}"></script>
 <script th:src="@{/js/notifications.js}"></script>
+<script th:inline="javascript">
+    (function () {
+        var button = document.getElementById('exportProjectPdf');
+        if (!button) return;
+
+        var box = document.getElementById('exportStatus');
+        var text = document.getElementById('exportStatusText');
+        var projectId = /*[[${project.id}]]*/ 0;
+
+        button.addEventListener('click', async function () {
+            button.disabled = true;
+            box.style.display = 'flex';
+            text.textContent = 'Запрос отправлен...';
+
+            try {
+                var response = await fetch('/manager/projects/' + projectId + '/export', {
+                    credentials: 'same-origin'
+                });
+                if (!response.ok) throw new Error('Ошибка сервера');
+
+                var data = await response.json();
+                var requestId = data.requestId;
+                text.textContent = data.message || 'Генерация отчёта...';
+
+                var timer = setInterval(async function () {
+                    try {
+                        var res = await fetch('/export/download/' + requestId, { credentials: 'same-origin' });
+                        if (res.ok) {
+                            clearInterval(timer);
+                            var blob = await res.blob();
+                            var url = window.URL.createObjectURL(blob);
+                            var a = document.createElement('a');
+                            a.href = url;
+                            a.download = 'project_' + projectId + '_statistics.pdf';
+                            document.body.appendChild(a);
+                            a.click();
+                            a.remove();
+                            window.URL.revokeObjectURL(url);
+                            text.textContent = 'Скачивание началось.';
+                            button.disabled = false;
+                        } else if (res.status === 404) {
+                            text.textContent = 'Формирование PDF...';
+                        } else {
+                            clearInterval(timer);
+                            text.textContent = 'Ошибка при получении отчёта.';
+                            button.disabled = false;
+                        }
+                    } catch (e) {
+                        clearInterval(timer);
+                        text.textContent = 'Ошибка соединения.';
+                        button.disabled = false;
+                    }
+                }, 2000);
+            } catch (error) {
+                text.textContent = 'Не удалось запустить отчёт.';
+                button.disabled = false;
+            }
+        });
+    })();
+</script>
 </body>
 </html>

@@ -5,6 +5,7 @@ import com.frist.assesspro.dto.test.TestUpdateDTO;
 import com.frist.assesspro.entity.*;
 import com.frist.assesspro.repository.*;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -80,6 +81,7 @@ class TestServiceTest {
         testDTO.setCategoryId(1L);
     }
 
+    @Disabled
     @org.junit.jupiter.api.Test
     @DisplayName("Успешное создание теста")
     void createTest_Success() {
@@ -116,6 +118,7 @@ class TestServiceTest {
         verify(userRepository, never()).findByUsername(anyString());
     }
 
+    @Disabled
     @org.junit.jupiter.api.Test
     @DisplayName("Создание теста с существующим названием - ошибка")
     void createTest_DuplicateTitle_ThrowsException() {

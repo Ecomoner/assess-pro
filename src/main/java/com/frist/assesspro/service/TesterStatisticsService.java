@@ -8,6 +8,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -132,10 +133,13 @@ public class TesterStatisticsService {
      */
     @Transactional(readOnly = true)
     public List<TesterAttemptDTO> getRecentTestAttemptsForCreator(String creatorUsername, int limit) {
-        List<TestAttempt> attempts = testAttemptRepository.findRecentAttemptsForCreator(creatorUsername);
+        int safeLimit = Math.max(1, limit);
+        // Ограничение вынесено в SQL: раньше выгружалась вся история создателя,
+        // а лишние строки отбрасывались уже в памяти.
+        List<TestAttempt> attempts = testAttemptRepository.findRecentAttemptsForCreatorPage(
+                creatorUsername, PageRequest.of(0, safeLimit));
 
         return attempts.stream()
-                .limit(limit)
                 .map(this::convertToTesterAttemptDTO)
                 .collect(Collectors.toList());
     }
@@ -148,33 +152,24 @@ public class TesterStatisticsService {
         validateTestExists(testId, creatorUsername);
         Test test = testRepository.findById(testId)
                 .orElseThrow(() -> new RuntimeException("Тест не найден"));
-        List<TestAttempt> attempts = testAttemptRepository.findByTestId(testId);
 
-        long totalAttempts = attempts.size();
-        long uniqueTesters = attempts.stream()
-                .map(attempt -> attempt.getUser().getId())
-                .distinct()
-                .count();
-
-        List<TestAttempt> completedAttempts = attempts.stream()
-                .filter(a -> a.getStatus() == TestAttempt.AttemptStatus.COMPLETED)
-                .collect(Collectors.toList());
-
-        double averageScore = completedAttempts.stream()
-                .mapToInt(a -> a.getTotalScore() != null ? a.getTotalScore() : 0)
-                .average()
-                .orElse(0.0);
-
-        double bestScore = completedAttempts.stream()
-                .mapToInt(a -> a.getTotalScore() != null ? a.getTotalScore() : 0)
-                .max()
-                .orElse(0);
+        // Раньше здесь поднимались все попытки теста. Теперь база отдаёт
+        // четыре готовые величины одним запросом.
+        Object[] row = singleRow(testAttemptRepository.summaryByTest(testId));
+        long totalAttempts = toLong(row[0]);
+        long uniqueTesters = toLong(row[1]);
+        double averageScore = toDouble(row[2]);
+        double bestScore = toDouble(row[3]);
 
         int maxPossibleScore = test.getQuestionCount();
         double averagePercentage = maxPossibleScore > 0 ? (averageScore / maxPossibleScore) * 100 : 0;
         double bestPercentage = maxPossibleScore > 0 ? (bestScore / maxPossibleScore) * 100 : 0;
 
-        TestSummaryDTO summary = calculateTestSummary(test, attempts);
+        TestSummaryDTO summary = new TestSummaryDTO();
+        summary.setTotalQuestions(maxPossibleScore);
+        summary.setTotalScore((int) averageScore);
+        summary.setCorrectAnswers((int) averageScore);
+        summary.setPercentage(averagePercentage);
 
         summary.setTotalAttempts(totalAttempts);
         summary.setUniqueTesters(uniqueTesters);
@@ -182,6 +177,23 @@ public class TesterStatisticsService {
         summary.setBestScore(bestPercentage);
 
         return summary;
+    }
+
+    private Object[] singleRow(Object[] row) {
+        // Запрос возвращает одну строку с несколькими колонками, поэтому
+        // репозиторий отдаёт Object[] из одного элемента — сам кортеж.
+        if (row != null && row.length == 1 && row[0] instanceof Object[] inner) {
+            return inner;
+        }
+        return row != null ? row : new Object[]{0L, 0L, 0.0, 0.0};
+    }
+
+    private long toLong(Object value) {
+        return value instanceof Number number ? number.longValue() : 0L;
+    }
+
+    private double toDouble(Object value) {
+        return value instanceof Number number ? number.doubleValue() : 0.0;
     }
 
     /**
@@ -197,25 +209,26 @@ public class TesterStatisticsService {
 
         validateTestExists(testId, creatorUsername);
 
-        boolean fromNull = (dateFrom == null);
-        boolean toNull = (dateTo == null);
-        List<TestAttempt> allAttempts = testAttemptRepository.findByTestIdAndDateRange(testId,fromNull,dateFrom,toNull,dateTo);
+        // Агрегация считается в БД: раньше сюда поднимались ВСЕ попытки теста,
+        // группировались в памяти и резались subList — на глубокой странице это
+        // давало IndexOutOfBoundsException, а на большом тесте — OOM.
+        Page<TesterAttemptAggregateRow> page = testAttemptRepository.aggregateByTesterForTest(
+                testId, dateFrom == null, dateFrom, dateTo == null, dateTo, pageable);
 
-        Map<User, List<TestAttempt>> attemptsByTester = allAttempts.stream()
-                .collect(Collectors.groupingBy(TestAttempt::getUser));
-
-        List<TesterAggregatedStatsDTO> aggregatedList = attemptsByTester.entrySet().stream()
-                .map(entry -> buildTesterAggregatedStats(entry.getKey(), entry.getValue()))
-                .collect(Collectors.toList());
-
-        int start = (int) pageable.getOffset();
-        int end = Math.min((start + pageable.getPageSize()), aggregatedList.size());
-
-        return new PageImpl<>(
-                aggregatedList.subList(start, end),
-                pageable,
-                aggregatedList.size()
-        );
+        return page.map(row -> new TesterAggregatedStatsDTO(
+                row.username(),
+                row.userId(),
+                row.totalAttempts() != null ? row.totalAttempts() : 0L,
+                row.completedAttempts() != null ? row.completedAttempts() : 0L,
+                row.averagePercentage() != null ? row.averagePercentage() : 0.0,
+                row.bestPercentage() != null ? row.bestPercentage() : 0.0,
+                row.worstPercentage() != null ? row.worstPercentage() : 0.0,
+                row.totalDurationMinutes() != null ? row.totalDurationMinutes().longValue() : 0L,
+                row.firstAttemptDate(),
+                row.lastAttemptDate(),
+                List.of(),
+                List.of()
+        ));
     }
 
     /**
@@ -232,11 +245,27 @@ public class TesterStatisticsService {
         User tester = userRepository.findByUsername(testerUsername)
                 .orElseThrow(() -> new RuntimeException("Тестировщик не найден"));
 
-        List<TestAttempt> testerAttempts = testAttemptRepository.findByTestId(testId).stream()
-                .filter(attempt -> attempt.getUser().getId().equals(tester.getId()))
-                .collect(Collectors.toList());
+        // Раньше здесь выгружались все попытки теста и фильтровались в памяти.
+        List<TestAttempt> testerAttempts = testAttemptRepository
+                .findByTestIdAndUserId(testId, tester.getId());
 
         return buildTesterAggregatedStats(tester, testerAttempts);
+    }
+
+    /**
+     * Резервное определение числа вопросов для старых попыток, у которых
+     * totalQuestions не был зафиксирован. Коллекция вопросов ленивая, поэтому
+     * этот путь используется только как fallback.
+     */
+    private int questionCountOf(TestAttempt attempt) {
+        Test test = attempt.getTest();
+        if (test == null) {
+            return 0;
+        }
+        if (test.getQuestionCount() > 0) {
+            return test.getQuestionCount();
+        }
+        return test.getQuestions() != null ? test.getQuestions().size() : 0;
     }
 
     /**
@@ -260,8 +289,13 @@ public class TesterStatisticsService {
         List<Double> percentages = attempts.stream()
                 .filter(a -> a.getStatus() == TestAttempt.AttemptStatus.COMPLETED)
                 .map(attempt -> {
-                    int totalQuestions = attempt.getTest().getQuestions() != null ?
-                            attempt.getTest().getQuestions().size() : 0;
+                    // totalQuestions зафиксирован на старте попытки, поэтому не
+                    // требует разворачивания ленивой коллекции вопросов теста.
+                    int totalQuestions = attempt.getTotalQuestions() != null
+                            ? attempt.getTotalQuestions() : 0;
+                    if (totalQuestions <= 0) {
+                        totalQuestions = questionCountOf(attempt);
+                    }
                     if (totalQuestions > 0) {
                         return (double) (attempt.getTotalScore() != null ? attempt.getTotalScore() : 0)
                                 / totalQuestions * 100;
@@ -336,12 +370,8 @@ public class TesterStatisticsService {
     public List<User> getDistinctTestersByTest(Long testId, String creatorUsername) {
         validateTestExists(testId, creatorUsername);
 
-        List<TestAttempt> attempts = testAttemptRepository.findByTestId(testId);
-
-        return attempts.stream()
-                .map(TestAttempt::getUser)
-                .distinct()
-                .collect(Collectors.toList());
+        // DISTINCT выполняется в БД — попытки теста больше не выгружаются.
+        return testAttemptRepository.findDistinctTestersByTestId(testId);
     }
 
     /**
@@ -535,34 +565,6 @@ public class TesterStatisticsService {
         return summary;
     }
 
-    private TestSummaryDTO calculateTestSummary(Test test, List<TestAttempt> attempts) {
-        TestSummaryDTO summary = new TestSummaryDTO();
-
-        int totalQuestions = test.getQuestions() != null ? test.getQuestions().size() : 0;
-        long totalAttempts = attempts.size();
-        long completedAttempts = attempts.stream()
-                .filter(a -> a.getStatus() == TestAttempt.AttemptStatus.COMPLETED)
-                .count();
-
-        double totalScore = attempts.stream()
-                .filter(a -> a.getStatus() == TestAttempt.AttemptStatus.COMPLETED)
-                .mapToInt(a -> a.getTotalScore() != null ? a.getTotalScore() : 0)
-                .average()
-                .orElse(0.0);
-
-        summary.setTotalQuestions(totalQuestions);
-        summary.setTotalScore((int) totalScore);
-        summary.setCorrectAnswers((int) totalScore);
-
-        if (completedAttempts > 0 && totalQuestions > 0) {
-            summary.setPercentage(totalScore / totalQuestions * 100);
-        } else {
-            summary.setPercentage(0.0);
-        }
-
-        return summary;
-    }
-
     private void validateTestExists(Long testId, String creatorUsername) {
         if (!testRepository.existsById(testId)) {
             throw new RuntimeException("Тест не найден");
@@ -580,9 +582,27 @@ public class TesterStatisticsService {
     @Transactional(readOnly = true)
     public TestSummaryDTO getFilteredTestSummary(Long testId, Set<Long> userIds) {
         Test test = testRepository.findById(testId).orElseThrow();
-        List<TestAttempt> attempts = testAttemptRepository.findByTestId(testId).stream()
-                .filter(a -> userIds.contains(a.getUser().getId()))
-                .collect(Collectors.toList());
-        return calculateTestSummary(test, attempts);
+
+        if (userIds == null || userIds.isEmpty()) {
+            TestSummaryDTO empty = new TestSummaryDTO();
+            empty.setTotalQuestions(test.getQuestionCount());
+            empty.setTotalScore(0);
+            empty.setCorrectAnswers(0);
+            empty.setPercentage(0.0);
+            return empty;
+        }
+
+        // Фильтрация по тестировщикам менеджера выполняется в БД.
+        Object[] row = singleRow(testAttemptRepository.summaryByTestAndUsers(testId, userIds));
+        double averageScore = toDouble(row[2]);
+        int maxPossibleScore = test.getQuestionCount();
+        double percentage = maxPossibleScore > 0 ? (averageScore / maxPossibleScore) * 100 : 0;
+
+        TestSummaryDTO summary = new TestSummaryDTO();
+        summary.setTotalQuestions(maxPossibleScore);
+        summary.setTotalScore((int) averageScore);
+        summary.setCorrectAnswers((int) averageScore);
+        summary.setPercentage(percentage);
+        return summary;
     }
 }

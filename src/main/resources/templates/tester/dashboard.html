@@ -2,20 +2,11 @@
 <html lang="ru" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments/header :: headerModern('Дашборд тестировщика')}"></head>
 <body>
-
 <div class="ap-page ap-shell">
-
     <div class="ap-overlay" id="apOverlay"></div>
-
-    <!-- Sidebar -->
     <aside th:replace="~{fragments/sidebar :: sidebar('TESTER', 'dashboard')}"></aside>
-
     <main class="ap-main">
-
-        <!-- Action bar -->
         <div th:replace="~{fragments/appbar :: appbar('Поиск тестов, категорий...', '/tester/tests', 'search')}"></div>
-
-        <!-- Page head -->
         <div class="ap-page-head">
             <h1>
                 Добро пожаловать, <span th:text="${firstName}">Тестировщик</span>
@@ -24,8 +15,6 @@
                 Проект: <strong th:text="${currentProjectName}">—</strong>
             </p>
         </div>
-
-        <!-- Алерт доступа к материалам -->
         <div th:if="${param.materialAccessDenied != null}"
              class="ap-alert ap-alert-warn">
             <svg viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round">
@@ -36,8 +25,6 @@
             Доступ к материалам запрещён во время прохождения теста.
             Завершите попытку, чтобы вернуться к обучению.
         </div>
-
-        <!-- KPI -->
         <div class="ap-kpis">
             <div class="ap-kpi">
                 <div class="ap-top">
@@ -50,7 +37,6 @@
                 </div>
                 <div class="ap-val" th:text="${stats.totalAttempts}">0</div>
             </div>
-
             <div class="ap-kpi">
                 <div class="ap-top">
                     <div class="ap-lbl">Завершено</div>
@@ -62,7 +48,6 @@
                 </div>
                 <div class="ap-val" th:text="${stats.completedTests}">0</div>
             </div>
-
             <div class="ap-kpi">
                 <div class="ap-top">
                     <div class="ap-lbl">В процессе</div>
@@ -75,7 +60,6 @@
                 </div>
                 <div class="ap-val" th:text="${stats.inProgressTests}">0</div>
             </div>
-
             <div class="ap-kpi ap-accent">
                 <div class="ap-top">
                     <div class="ap-lbl">Средний балл</div>
@@ -90,15 +74,11 @@
                 </div>
             </div>
         </div>
-
-        <!-- Текущие тесты -->
         <div class="ap-section">
             <div class="ap-section-head">
                 <h2>Текущие тесты</h2>
                 <a th:href="@{/tester/catalog}">Все тесты <span>→</span></a>
             </div>
-
-            <!-- Пустое состояние -->
             <div th:if="${inProgressAttempts == null or inProgressAttempts.isEmpty()}"
                  class="ap-empty">
                 <svg viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round">
@@ -111,8 +91,6 @@
                     <a th:href="@{/tester/catalog}">Начать новый</a>
                 </div>
             </div>
-
-            <!-- Список активных попыток -->
             <div th:if="${inProgressAttempts != null and !inProgressAttempts.isEmpty()}"
                  class="ap-active-list">
                 <div th:each="attempt : ${inProgressAttempts}" class="ap-active-card">
@@ -132,7 +110,6 @@
                             <div class="ap-active-pct" th:text="${attempt.progressPercentage} + '%'">0%</div>
                         </div>
                     </div>
-
                     <div class="ap-active-meta">
                         <svg viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" width="14" height="14">
                             <rect x="3" y="4" width="18" height="18" rx="2"/>
@@ -143,7 +120,6 @@
                         Начат:
                         <span th:text="${#temporals.format(attempt.startTime, 'dd.MM.yy HH:mm')}">—</span>
                     </div>
-
                     <a th:href="@{/tester/attempt/{id}(id=${attempt.attemptId})}"
                        class="ap-btn-dark ap-btn-full">
                         Продолжить
@@ -155,14 +131,11 @@
                 </div>
             </div>
         </div>
-
-        <!-- Последние результаты -->
         <div class="ap-section">
             <div class="ap-section-head">
                 <h2>Последние результаты</h2>
                 <a th:href="@{/tester/history}">Вся история <span>→</span></a>
             </div>
-
             <div class="ap-table-card ap-stack-5">
                 <table>
                     <thead>
@@ -204,11 +177,8 @@
                 </table>
             </div>
         </div>
-
     </main>
-
 </div>
-
 <script th:src="@{/js/assesspro-ui.js}"></script>
 <script th:src="@{/js/notifications.js}"></script>
 </body>

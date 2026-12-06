@@ -10,6 +10,7 @@ import java.time.temporal.ChronoUnit;
 
 @Data
 @NoArgsConstructor
+@AllArgsConstructor
 public class TestHistoryDTO {
     private Long attemptId;
     private Long testId;

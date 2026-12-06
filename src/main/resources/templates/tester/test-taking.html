@@ -2,25 +2,15 @@
 <html lang="ru" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments/header :: headerModern('Прохождение теста')}"></head>
 <body>
-
 <div class="ap-page ap-shell">
-
     <div class="ap-overlay" id="apOverlay"></div>
-
-    <!-- Sidebar -->
     <aside th:replace="~{fragments/sidebar :: sidebar('TESTER', 'catalog')}"></aside>
-
     <main class="ap-main"
           th:with="current=${testTakingDTO.questions[testTakingDTO.currentQuestionIndex]},
                    total=${testTakingDTO.totalQuestions},
                    step=${testTakingDTO.currentQuestionIndex + 1}">
-
-        <!-- Action bar -->
         <div th:replace="~{fragments/appbar :: appbar('', '', '')}"></div>
-
-        <!-- Шапка: название теста, прогресс, таймер -->
         <div class="ap-between" style="align-items:flex-start;flex-wrap:wrap;margin-bottom:18px">
-
             <div class="ap-page-head" style="margin-bottom:0">
                 <h1 th:text="${testTakingDTO.testTitle}" style="font-size:22px">Название теста</h1>
                 <p>
@@ -28,10 +18,7 @@
                     из <span class="ap-mono" th:text="${total}">10</span>
                 </p>
             </div>
-
             <div class="ap-cluster">
-
-                <!-- id="timer" + data-minutes читает test-taking.js -->
                 <div th:if="${testTakingDTO.timeLimitMinutes > 0}"
                      id="timer"
                      class="ap-tag ap-neutral ap-mono"
@@ -42,18 +29,12 @@
                     </span>
                     <span id="timerDisplay">--:--</span>
                 </div>
-
-                <!-- Видимый способ завершить тест, не дожидаясь таймера -->
                 <button type="button" class="ap-btn ap-btn-outline ap-btn-sm" id="finishOpen">
                     <svg th:replace="~{fragments/icons :: i-check}"></svg>
                     Завершить тест
                 </button>
-
             </div>
-
         </div>
-
-        <!-- Прогресс -->
         <div class="ap-meter"
              style="margin-bottom:20px"
              role="progressbar"
@@ -62,25 +43,18 @@
              aria-valuemax="100">
             <i th:style="'width: ' + ${step * 100 / total} + '%'"></i>
         </div>
-
-        <!-- Вопрос -->
         <div class="ap-card" style="padding:24px">
-
             <div class="ap-xs ap-muted"
                  style="text-transform:uppercase;letter-spacing:.1em;font-weight:600">
                 Выберите один вариант
             </div>
-
             <h3 th:text="${current.text}"
                 style="font-size:19px;font-weight:600;letter-spacing:-.02em;line-height:1.35;margin:10px 0 18px">
                 Текст вопроса
             </h3>
-
-            <!-- Форма ответов: id="answerForm" + data-attempt-id читает test-taking.js -->
             <form id="answerForm"
                   th:data-attempt-id="${testTakingDTO.attemptId}"
                   style="display:flex;flex-direction:column;gap:10px">
-
                 <label class="ap-opt"
                        th:each="answer : ${current.answerOptions}"
                        th:for="'answer_' + ${answer.id}">
@@ -91,14 +65,9 @@
                     <span class="ap-opt-mark"></span>
                     <span class="ap-opt-text" th:text="${answer.text}">Вариант ответа</span>
                 </label>
-
             </form>
-
         </div>
-
-        <!-- Нижняя панель -->
         <div class="ap-between" style="margin-top:20px">
-
             <div style="flex:0 0 auto;min-width:112px">
                 <button type="button"
                         class="ap-btn ap-btn-outline"
@@ -108,12 +77,9 @@
                     Назад
                 </button>
             </div>
-
-            <!-- id="saveStatus" читает test-taking.js и inline-скрипт -->
             <div class="ap-xs ap-muted ap-mono" style="flex:1 1 auto;text-align:center">
                 <span id="saveStatus">Автосохранение...</span>
             </div>
-
             <div style="flex:0 0 auto;min-width:112px;display:flex;justify-content:flex-end">
                 <button type="button"
                         class="ap-btn ap-btn-dark"
@@ -123,13 +89,7 @@
                     <svg th:replace="~{fragments/icons :: i-chevron-right}"></svg>
                 </button>
             </div>
-
         </div>
-
-        <!-- Подтверждение завершения: нативный <dialog>.
-             Форма завершения живёт внутри диалога — она остаётся в DOM,
-             поэтому таймер находит её через
-             querySelector('form[action="/tester/attempt/N/finish"]'). -->
         <dialog class="ap-dialog" id="finishDialog">
             <div class="ap-dialog-head">Завершить тест?</div>
             <div class="ap-dialog-body">
@@ -144,18 +104,10 @@
                 </form>
             </div>
         </dialog>
-
     </main>
-
 </div>
-
 <script th:src="@{/js/assesspro-ui.js}"></script>
 <script th:src="@{/js/notifications.js}"></script>
-<!-- static/js/test-taking.js НЕ подключаем намеренно:
-     он дублирует обработчик change (двойной POST ответа), рисует
-     Bootstrap-иконки bi-* и его TestTimer читает timerElement.dataset.attemptId,
-     которого в разметке нет — авто-завершение уходило на .../undefined/finish.
-     Вся логика страницы самодостаточна в скрипте ниже. -->
 <script th:inline="javascript">
     /*<![CDATA[*/
     const attemptId = /*[[${testTakingDTO.attemptId}]]*/ null;

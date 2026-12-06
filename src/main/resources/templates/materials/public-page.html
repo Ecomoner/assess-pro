@@ -2,7 +2,6 @@
 <html lang="ru" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments/header :: headerModern('Материалы для изучения')}"></head>
 <body>
-
 <!--
     /materials требует аутентификации (SecurityConfig: anyRequest().authenticated()),
     поэтому страница рендерится в общем shell с sidebar.
@@ -21,24 +20,15 @@
                     ? #strings.replace(#authentication.authorities.iterator().next().authority, 'ROLE_', '')
                     : 'TESTER'},
               sidebarSections=${sections}">
-
     <div class="ap-overlay" id="apOverlay"></div>
-
-    <!-- Sidebar в режиме оглавления -->
     <aside th:replace="~{fragments/sidebar :: sidebar(${role}, 'materials')}"></aside>
-
     <main class="ap-main" id="materialsTop">
-
-        <!-- Action bar -->
         <div th:replace="~{fragments/appbar :: appbar('', '', '')}"></div>
 
-        <!-- Page head -->
         <div class="ap-page-head">
             <h1>Материалы для изучения</h1>
         </div>
-
         <th:block th:if="${sections != null and !#lists.isEmpty(sections)}">
-
             <!-- Разделы. Виден всегда один; переключение — из сайдбара.
                  Первый показан сразу (на случай, если JS не выполнится). -->
             <div th:each="section, iter : ${sections}"
@@ -46,22 +36,15 @@
                  th:id="'sec-' + ${section.id}"
                  th:style="${iter.first} ? '' : 'display:none'"
                  role="tabpanel">
-
                 <div class="ap-card">
                     <div class="ap-card-head">
                         <h3 th:text="${section.title}">Раздел</h3>
                     </div>
-
                     <div class="ap-card-body">
-
                         <p class="ap-small ap-muted" style="margin-bottom:16px"
                            th:if="${section.description}"
                            th:text="${section.description}">Описание раздела</p>
-
-                        <!-- Материалы раздела: чистый просмотр -->
                         <div th:each="material : ${section.materials}">
-
-                            <!-- Видео -->
                             <div th:if="${material.type == 'VIDEO_FILE'}" class="ap-media ap-media-video">
                                 <video controls controlsList="nodownload"
                                        disablepictureinpicture
@@ -71,17 +54,11 @@
                                     Ваш браузер не поддерживает видео.
                                 </video>
                             </div>
-
-                            <!-- PDF -->
                             <div th:if="${material.type == 'PDF'}" class="ap-media ap-media-doc">
-                                <!-- pdf.js вставляет <canvas> внутрь этого контейнера -->
                                 <div class="pdf-container"
                                      th:attr="data-pdf-url=@{/materials/pdf/{id}(id=${material.id})}"></div>
                             </div>
-
                         </div>
-
-                        <!-- Связанные тесты: без заголовка, просто ссылки под чертой -->
                         <div th:if="${section.tests != null and !#lists.isEmpty(section.tests)}"
                              class="ap-media-tests">
                             <a th:each="test : ${section.tests}"
@@ -89,24 +66,16 @@
                                th:href="@{/tester/test/{id}/start(id=${test.id})}"
                                th:text="${test.title}">Тест</a>
                         </div>
-
                     </div>
                 </div>
-
             </div>
-
         </th:block>
-
-        <!-- Пустое состояние -->
         <div class="ap-empty" th:if="${sections == null or #lists.isEmpty(sections)}">
             <svg th:replace="~{fragments/icons :: i-materials}"></svg>
             <div>Материалы пока не добавлены.</div>
         </div>
-
     </main>
-
 </div>
-
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.min.js"></script>
 <script th:inline="javascript">
     pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.worker.min.js';

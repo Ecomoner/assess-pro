@@ -1,5 +1,6 @@
 package com.frist.assesspro.repository;
 
+import com.frist.assesspro.dto.statistics.TesterAttemptAggregateRow;
 import com.frist.assesspro.dto.statistics.ProjectAggregatedStatsDTO;
 import com.frist.assesspro.dto.statistics.TesterProjectStatsDTO;
 import com.frist.assesspro.dto.statistics.TesterProjectStatsProjection;
@@ -49,13 +50,6 @@ public interface TestAttemptRepository extends JpaRepository<TestAttempt, Long> 
     @Query("SELECT COALESCE(MAX(ta.totalScore), 0) FROM TestAttempt ta " +
             "WHERE ta.user.id = :userId AND ta.status = 'COMPLETED'")
     Integer findBestScoreByUserId(@Param("userId") Long userId);
-
-    @EntityGraph(attributePaths = {"user", "test", "test.questions"})
-    @Query("SELECT ta FROM TestAttempt ta " +
-            "WHERE ta.test.createdBy.username = :creatorUsername " +
-            "ORDER BY ta.startTime DESC")
-    List<TestAttempt> findRecentAttemptsForCreator(
-            @Param("creatorUsername") String creatorUsername);
 
     @Query("SELECT ta FROM TestAttempt ta WHERE ta.test.id = :testId")
     List<TestAttempt> findByTestId(@Param("testId") Long testId);
@@ -224,6 +218,97 @@ public interface TestAttemptRepository extends JpaRepository<TestAttempt, Long> 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select a from TestAttempt a where a.id = :id")
     Optional<TestAttempt> findByIdForUpdate(@Param("id") Long id);
+
+    /**
+     * Агрегация по тестировщикам считается в БД: страница статистики не должна
+     * выгружать все попытки теста в память.
+     *
+     * Процент считается от attempt.totalQuestions (зафиксировано на старте
+     * попытки), а не от текущего числа вопросов теста — иначе удаление
+     * вопроса «задним числом» меняло бы исторические проценты.
+     * Как и в прежней реализации, нулевые проценты в среднее не входят.
+     */
+    @Query(value = "SELECT u.id AS \"userId\", u.username AS \"username\", " +
+            "u.first_name AS \"firstName\", u.last_name AS \"lastName\", " +
+            "COUNT(ta.id) AS \"totalAttempts\", " +
+            "COUNT(CASE WHEN ta.status = 'COMPLETED' THEN 1 END) AS \"completedAttempts\", " +
+            "COALESCE(AVG(CASE WHEN ta.status = 'COMPLETED' AND ta.total_questions > 0 " +
+            "    THEN ta.total_score * 100.0 / ta.total_questions END), 0) AS \"averagePercentage\", " +
+            "COALESCE(MAX(CASE WHEN ta.status = 'COMPLETED' AND ta.total_questions > 0 " +
+            "    THEN ta.total_score * 100.0 / ta.total_questions END), 0) AS \"bestPercentage\", " +
+            "COALESCE(MIN(CASE WHEN ta.status = 'COMPLETED' AND ta.total_questions > 0 " +
+            "    THEN ta.total_score * 100.0 / ta.total_questions END), 0) AS \"worstPercentage\", " +
+            "COALESCE(SUM(CASE WHEN ta.start_time IS NOT NULL AND ta.end_time IS NOT NULL " +
+            "    THEN EXTRACT(EPOCH FROM (ta.end_time - ta.start_time)) / 60 ELSE 0 END), 0) " +
+            "    AS \"totalDurationMinutes\", " +
+            "MIN(ta.start_time) AS \"firstAttemptDate\", MAX(ta.start_time) AS \"lastAttemptDate\" " +
+            "FROM users u JOIN test_attempts ta ON ta.user_id = u.id " +
+            "WHERE ta.test_id = :testId " +
+            "AND (:fromNull = true OR ta.start_time >= :from) " +
+            "AND (:toNull = true OR ta.start_time <= :to) " +
+            "GROUP BY u.id, u.username, u.first_name, u.last_name " +
+            "ORDER BY u.username ASC",
+            countQuery = "SELECT COUNT(DISTINCT ta.user_id) FROM test_attempts ta " +
+                    "WHERE ta.test_id = :testId " +
+                    "AND (:fromNull = true OR ta.start_time >= :from) " +
+                    "AND (:toNull = true OR ta.start_time <= :to)",
+            nativeQuery = true)
+    Page<TesterAttemptAggregateRow> aggregateByTesterForTest(@Param("testId") Long testId,
+                                                             @Param("fromNull") boolean fromNull,
+                                                             @Param("from") LocalDateTime from,
+                                                             @Param("toNull") boolean toNull,
+                                                             @Param("to") LocalDateTime to,
+                                                             Pageable pageable);
+
+    /** Сводка по тесту для общего итога: попытки, уникальные тестировщики, средний и лучший результат. */
+    @Query("SELECT COUNT(ta), COUNT(DISTINCT ta.user.id), " +
+            "COALESCE(AVG(CASE WHEN ta.status = com.frist.assesspro.entity.TestAttempt.AttemptStatus.COMPLETED " +
+            "THEN ta.totalScore ELSE NULL END), 0), " +
+            "COALESCE(MAX(CASE WHEN ta.status = com.frist.assesspro.entity.TestAttempt.AttemptStatus.COMPLETED " +
+            "THEN ta.totalScore ELSE NULL END), 0) " +
+            "FROM TestAttempt ta WHERE ta.test.id = :testId")
+    Object[] summaryByTest(@Param("testId") Long testId);
+
+    /** Сводка по тесту в разрезе набора тестировщиков (для менеджера). */
+    @Query("SELECT COUNT(ta), COUNT(DISTINCT ta.user.id), " +
+            "COALESCE(AVG(CASE WHEN ta.status = com.frist.assesspro.entity.TestAttempt.AttemptStatus.COMPLETED " +
+            "THEN ta.totalScore ELSE NULL END), 0), " +
+            "COALESCE(MAX(CASE WHEN ta.status = com.frist.assesspro.entity.TestAttempt.AttemptStatus.COMPLETED " +
+            "THEN ta.totalScore ELSE NULL END), 0) " +
+            "FROM TestAttempt ta WHERE ta.test.id = :testId AND ta.user.id IN :userIds")
+    Object[] summaryByTestAndUsers(@Param("testId") Long testId, @Param("userIds") Collection<Long> userIds);
+
+    /** Последние попытки создателя с ограничением на стороне БД. */
+    @Query("SELECT ta FROM TestAttempt ta " +
+            "JOIN FETCH ta.user " +
+            "JOIN FETCH ta.test " +
+            "WHERE ta.test.createdBy.username = :creatorUsername " +
+            "ORDER BY ta.startTime DESC")
+    List<TestAttempt> findRecentAttemptsForCreatorPage(@Param("creatorUsername") String creatorUsername,
+                                                       Pageable pageable);
+
+    /**
+     * Исходная сигнатура без ограничения сохранена для совместимости
+     * с существующими тестами. В приложении используется
+     * {@link #findRecentAttemptsForCreatorPage(String, Pageable)}.
+     */
+    @EntityGraph(attributePaths = {"user", "test", "test.questions"})
+    @Query("SELECT ta FROM TestAttempt ta " +
+            "WHERE ta.test.createdBy.username = :creatorUsername " +
+            "ORDER BY ta.startTime DESC")
+    List<TestAttempt> findRecentAttemptsForCreator(
+            @Param("creatorUsername") String creatorUsername);
+
+    @Query("SELECT DISTINCT ta.user FROM TestAttempt ta WHERE ta.test.id = :testId ORDER BY ta.user.username")
+    List<User> findDistinctTestersByTestId(@Param("testId") Long testId);
+
+    /** Попытки одного тестировщика по одному тесту (без загрузки попыток всего теста). */
+    @EntityGraph(attributePaths = {"user", "test"})
+    @Query("SELECT ta FROM TestAttempt ta " +
+            "WHERE ta.test.id = :testId AND ta.user.id = :userId " +
+            "ORDER BY ta.startTime DESC")
+    List<TestAttempt> findByTestIdAndUserId(@Param("testId") Long testId,
+                                            @Param("userId") Long userId);
 
     default Map<Long, Long> findTestIdsByAttemptIds(Set<Long> ids) {
         return findRawTestIdsByAttemptIds(ids).stream()

@@ -748,6 +748,12 @@
         width: 260px;
         padding-top: 56px;
         transition: left .3s cubic-bezier(.4, 0, .2, 1);
+        /* В выдвижной панели фон должен быть непрозрачным: иначе сквозь
+           полупрозрачный сайдбар просвечивает затемняющий оверлей, и меню
+           выглядит «затенённым». */
+        background: var(--ap-surface);
+        backdrop-filter: none;
+        -webkit-backdrop-filter: none;
     }
     .ap-side.ap-open {
         left: 0;
@@ -1454,6 +1460,27 @@
 .ap-table-card .ap-cell-sub { font-size: 12px; color: var(--ap-muted); margin-top: 2px; }
 
 @media (max-width: 640px) {
+    /* Шапка таблицы скрывается: подписи берутся из data-label.
+       Без этого строка <thead> с 5–6 колонками распирала страницу
+       шире экрана — на страницах менеджера это была основная причина. */
+    .ap-table-card.ap-stack-mobile,
+    .ap-table-card.ap-stack-mobile table,
+    .ap-table-card.ap-stack-mobile tbody,
+    .ap-table-card.ap-stack-mobile tr,
+    .ap-table-card.ap-stack-mobile td { display: block; width: 100%; }
+    .ap-table-card.ap-stack-mobile thead { display: none; }
+    .ap-table-card.ap-stack-mobile { border: none; background: transparent; border-radius: 0; }
+    .ap-table-card.ap-stack-mobile tbody tr {
+        background: var(--ap-surface);
+        border: 1px solid var(--ap-line);
+        border-radius: 14px;
+        padding: 14px 16px;
+        margin-bottom: 10px;
+    }
+    .ap-table-card.ap-stack-mobile tbody tr:last-child { margin-bottom: 0; }
+    .ap-table-card.ap-stack-mobile tbody tr:hover { background: var(--ap-surface); }
+    .ap-table-card.ap-stack-mobile td { padding: 6px 0; border: none; }
+
     .ap-table-card.ap-stack-mobile tbody tr { display: grid; grid-template-columns: 1fr; gap: 8px; }
     .ap-table-card.ap-stack-mobile td {
         display: grid;
@@ -1472,6 +1499,19 @@
     }
     .ap-table-card.ap-stack-mobile td.ap-td-actions { padding-top: 4px; }
     .ap-table-card.ap-stack-mobile td.ap-td-actions::before { content: none; }
+
+    /* Действия не должны растягивать карточку. */
+    .ap-table-card.ap-stack-mobile td.ap-td-actions .ap-row-link,
+    .ap-table-card.ap-stack-mobile td.ap-td-actions .ap-btn { white-space: normal; }
+}
+
+/* Страховка от горизонтальной прокрутки на планшетах (641–900px):
+   широкие таблицы скроллятся внутри карточки, а не тянут за собой страницу. */
+@media (max-width: 900px) {
+    .ap-table-card { max-width: 100%; overflow-x: auto; }
+    .ap-table-card table { min-width: 0; }
+    .ap-main { min-width: 0; max-width: 100%; }
+    .ap-shell { max-width: 100%; overflow-x: hidden; }
 }
 
 /* ----------------------------------------------------------
@@ -2040,4 +2080,53 @@
     .ap-calendar .fc-button { padding: 6px 10px; font-size: 12px; }
     .ap-calendar .fc-col-header-cell-cushion { font-size: 10px; letter-spacing: .05em; }
     .ap-calendar .fc-daygrid-day-number { font-size: 11px; padding: 5px 6px; }
+}
+
+/* ==========================================================
+   АДАПТИВ: страницы менеджера и администратора
+   ========================================================== */
+
+/* Карточки с графиками. Раньше это был inline minmax(360px, 1fr),
+   из-за которого на телефоне появлялась горизонтальная прокрутка. */
+.ap-chart-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+    gap: 20px;
+    margin-bottom: 16px;
+}
+
+/* Список «ключ — значение» в карточках пользователя и проекта. */
+.ap-def-list {
+    margin: 0;
+    display: grid;
+    grid-template-columns: 180px 1fr;
+    gap: 14px 18px;
+}
+
+@media (max-width: 640px) {
+    .ap-chart-grid { grid-template-columns: 1fr; gap: 14px; }
+
+    .ap-def-list { grid-template-columns: 1fr; gap: 4px; }
+    .ap-def-list dt { margin-top: 10px; }
+    .ap-def-list dt:first-child { margin-top: 0; }
+    .ap-def-list dd { margin: 0 0 6px; }
+
+    /* Действия в карточках-строках не уезжают вправо. */
+    .ap-table-card.ap-stack-mobile td.ap-td-actions {
+        justify-content: flex-start !important;
+        flex-wrap: wrap;
+    }
+
+    /* Панель фильтров не шире экрана. */
+    .ap-toolbar, .ap-toolbar .ap-search { flex-wrap: wrap; max-width: 100%; }
+    .ap-toolbar .ap-select { min-width: 0; flex: 1 1 140px; }
+
+    /* Кнопки в шапке страницы растягиваются по ширине. */
+    .ap-page-head.ap-between .ap-cluster { width: 100%; }
+    .ap-page-head.ap-between .ap-cluster .ap-btn { flex: 1 1 auto; justify-content: center; }
+}
+
+@media (max-width: 380px) {
+    .ap-main { padding-left: 12px; padding-right: 12px; }
+    .ap-kpis { grid-template-columns: 1fr; }
 }

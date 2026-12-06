@@ -9,7 +9,7 @@ target/
 !.env.example
 logs/
 *.log
-
+docs
 ### STS ###
 .apt_generated
 .classpath

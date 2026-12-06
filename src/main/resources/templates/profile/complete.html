@@ -2,38 +2,27 @@
 <html lang="ru" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments/header :: headerModern('Заполнение профиля')}"></head>
 <body>
-
 <div class="ap-page ap-shell"
      th:with="role=${#strings.replace(#authentication.authorities.iterator().next().authority,'ROLE_','')}">
-
     <div class="ap-overlay" id="apOverlay"></div>
-
     <aside th:replace="~{fragments/sidebar :: sidebar(${role}, 'profile')}"></aside>
-
     <main class="ap-main">
-
         <div th:replace="~{fragments/appbar :: appbar('', '', '')}"></div>
-
         <div class="ap-page-head">
             <h1>Заполнение профиля</h1>
             <p>Для доступа к тестам укажите ваши данные</p>
         </div>
-
         <div th:if="${errorMessage}" class="ap-alert ap-alert-warn" role="alert">
             <svg th:replace="~{fragments/icons :: i-alert}"></svg>
             <span th:text="${errorMessage}">Ошибка</span>
         </div>
-
         <div class="ap-card">
             <div class="ap-card-head">
                 <h3>Личные данные</h3>
             </div>
             <div class="ap-card-body" style="padding-top:18px">
-
                 <form th:action="@{/profile/complete}" th:object="${profileDTO}" method="post">
-
                     <div class="ap-form-grid">
-
                         <div class="ap-field"
                              th:classappend="${#fields.hasErrors('lastName')} ? ' is-invalid'">
                             <label class="ap-label" for="lastName">Фамилия<span class="req">*</span></label>
@@ -46,7 +35,6 @@
                             <div class="ap-err" th:if="${#fields.hasErrors('lastName')}"
                                  th:errors="*{lastName}">Ошибка</div>
                         </div>
-
                         <div class="ap-field"
                              th:classappend="${#fields.hasErrors('firstName')} ? ' is-invalid'">
                             <label class="ap-label" for="firstName">Имя<span class="req">*</span></label>
@@ -59,7 +47,6 @@
                             <div class="ap-err" th:if="${#fields.hasErrors('firstName')}"
                                  th:errors="*{firstName}">Ошибка</div>
                         </div>
-
                         <div class="ap-field ap-span-2">
                             <label class="ap-label" for="middleName">Отчество</label>
                             <input type="text" class="ap-input"
@@ -69,7 +56,6 @@
                                    placeholder="Иванович">
                             <div class="ap-hint">Необязательное поле</div>
                         </div>
-
                         <div class="ap-field ap-span-2"
                              th:classappend="${#fields.hasErrors('email')} ? ' is-invalid'">
                             <label class="ap-label" for="email">Email<span class="req">*</span></label>
@@ -82,25 +68,18 @@
                             <div class="ap-err" th:if="${#fields.hasErrors('email')}"
                                  th:errors="*{email}">Ошибка</div>
                         </div>
-
                         <div class="ap-span-2 ap-cluster" style="margin-top:4px">
                             <button type="submit" class="ap-btn ap-btn-dark">
                                 <svg th:replace="~{fragments/icons :: i-check}"></svg>
                                 Сохранить и продолжить
                             </button>
                         </div>
-
                     </div>
-
                 </form>
-
             </div>
         </div>
-
     </main>
-
 </div>
-
 <script th:src="@{/js/assesspro-ui.js}"></script>
 </body>
 </html>

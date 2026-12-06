@@ -11,7 +11,7 @@
     <aside th:replace="~{fragments/sidebar :: sidebar('CREATOR', 'tests')}"></aside>
 
     <main class="ap-main"
-          th:with="curSize=${param.containsKey('size') ? param.get('size')[0] : '20'}">
+          th:with="curSize=${param.size != null and !#lists.isEmpty(param.size) ? param.size[0] : '20'}">
 
         <!-- Action bar -->
         <div th:replace="~{fragments/appbar :: appbar('', '', '')}"></div>

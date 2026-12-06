@@ -1,7 +1,6 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org">
 <body>
-
 <!-- ==========================================================
      pager(currentPage, totalPages, baseUrl, searchTerm, status, pageSize)
 
@@ -31,39 +30,29 @@
            + (status != null and !#strings.isEmpty(status) ? '&status=' + #uris.escapeQueryParam(status) : '')
            + (pageSize != null ? '&size=' + pageSize : '')}"
      aria-label="Пагинация">
-
     <span th:text="'Страница ' + (${cur} + 1) + ' из ' + ${totalPages}">Страница 1 из 1</span>
-
     <div class="ap-pager-list">
-
         <a th:if="${cur > 0}"
            th:href="${baseUrl + '?page=' + (cur - 1) + qs}"
            aria-label="Предыдущая страница">←</a>
         <span th:unless="${cur > 0}" class="is-disabled" aria-hidden="true">←</span>
-
         <a th:if="${from > 0}" th:href="${baseUrl + '?page=0' + qs}">1</a>
         <span th:if="${from > 1}" aria-hidden="true">…</span>
-
         <th:block th:each="i : ${#numbers.sequence(from, to)}">
             <span th:if="${i == cur}" class="is-active" th:text="${i + 1}"
                   aria-current="page">1</span>
             <a th:unless="${i == cur}" th:href="${baseUrl + '?page=' + i + qs}"
                th:text="${i + 1}">1</a>
         </th:block>
-
         <span th:if="${to < totalPages - 2}" aria-hidden="true">…</span>
         <a th:if="${to < totalPages - 1}"
            th:href="${baseUrl + '?page=' + (totalPages - 1) + qs}"
            th:text="${totalPages}">9</a>
-
         <a th:if="${cur < totalPages - 1}"
            th:href="${baseUrl + '?page=' + (cur + 1) + qs}"
            aria-label="Следующая страница">→</a>
         <span th:unless="${cur < totalPages - 1}" class="is-disabled" aria-hidden="true">→</span>
-
     </div>
-
 </nav>
-
 </body>
 </html>

@@ -1,10 +1,14 @@
 package com.frist.assesspro.service.export;
 
+import com.frist.assesspro.dto.manager.ProjectDTO;
+import com.frist.assesspro.dto.statistics.ProjectAggregatedStatsDTO;
+import com.frist.assesspro.dto.statistics.TesterProjectStatsProjection;
 import com.frist.assesspro.dto.statistics.TesterAttemptDTO;
 import com.frist.assesspro.dto.statistics.TesterDetailedAnswersDTO;
 import com.frist.assesspro.entity.Test;
 import com.frist.assesspro.entity.User;
 import com.frist.assesspro.pdf.ManagerPdfExportService;
+import com.frist.assesspro.pdf.ProjectPdfExportService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.scheduling.annotation.Async;
@@ -32,6 +36,7 @@ public class AsyncPdfExportService {
     private final TesterAttemptPdfService testerAttemptPdfService;
     private final TesterFullStatisticsPdfService testerFullStatisticsPdfService;
     private final ManagerPdfExportService managerPdfExportService;
+    private final ProjectPdfExportService projectPdfExportService;
 
     /**
      * Отчёт привязан к пользователю, который его заказал: requestId UUID
@@ -99,6 +104,18 @@ public class AsyncPdfExportService {
                                               Long categoryId, String requestId, String ownerUsername) {
         log.info("Асинхронная генерация PDF статистики теста {} для менеджера {}", test.getId(), managerUsername);
         byte[] pdf = managerPdfExportService.generateTestStatistics(test, managerUsername, testerUsername, categoryId);
+        store(requestId, ownerUsername, pdf);
+    }
+
+    @Async
+    public void generateProjectStatistics(ProjectDTO project,
+                                          ProjectAggregatedStatsDTO stats,
+                                          long testersCount,
+                                          List<TesterProjectStatsProjection> testers,
+                                          String requestId,
+                                          String ownerUsername) {
+        log.info("Асинхронная генерация PDF статистики проекта {}", project.getId());
+        byte[] pdf = projectPdfExportService.generateProjectStatistics(project, stats, testersCount, testers);
         store(requestId, ownerUsername, pdf);
     }
 

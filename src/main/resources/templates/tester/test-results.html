@@ -2,20 +2,11 @@
 <html lang="ru" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments/header :: headerModern('Результаты теста')}"></head>
 <body>
-
 <div class="ap-page ap-shell">
-
     <div class="ap-overlay" id="apOverlay"></div>
-
-    <!-- Sidebar -->
     <aside th:replace="~{fragments/sidebar :: sidebar('TESTER', 'catalog')}"></aside>
-
     <main class="ap-main">
-
-        <!-- Action bar -->
         <div th:replace="~{fragments/appbar :: appbar('', '', '')}"></div>
-
-        <!-- Итог -->
         <div class="ap-hero">
             <div class="ap-hero-label">Тест завершён</div>
             <div class="ap-hero-score">
@@ -30,35 +21,26 @@
                 <span th:text="${results.grade}">Оценка</span>
             </div>
         </div>
-
-        <!-- Метрики -->
         <div class="ap-metrics" style="margin-bottom:24px">
-
             <div class="ap-metric">
                 <div class="l">Правильных</div>
                 <div class="v" th:text="${results.correctAnswers}">0</div>
             </div>
-
             <div class="ap-metric">
                 <div class="l">Неправильных</div>
                 <div class="v" th:text="${results.totalQuestions - results.correctAnswers}">0</div>
             </div>
-
             <div class="ap-metric">
                 <div class="l">Время</div>
                 <div class="v">
                     <span th:text="${results.durationMinutes}">0</span><small> мин</small>
                 </div>
             </div>
-
             <div class="ap-metric">
                 <div class="l">Оценка</div>
                 <div class="v" style="font-size:18px" th:text="${results.grade}">Оценка</div>
             </div>
-
         </div>
-
-        <!-- Тест не пройден -->
         <div th:if="${results.belowThreshold}" class="ap-alert ap-alert-warn" style="align-items:flex-start">
             <svg th:replace="~{fragments/icons :: i-alert}"></svg>
             <div class="ap-grow">
@@ -73,10 +55,7 @@
                 </form>
             </div>
         </div>
-
-        <!-- Разбор ответов -->
         <div class="ap-card" style="margin-bottom:24px">
-
             <div class="ap-card-head">
                 <h3>Разбор ответов</h3>
                 <span class="ap-xs ap-muted ap-mono"
@@ -84,39 +63,30 @@
                     0 из 0 верно
                 </span>
             </div>
-
             <div class="ap-card-body">
-
                 <div th:if="${#lists.isEmpty(results.questionResults)}" class="ap-empty">
                     <svg th:replace="~{fragments/icons :: i-info}"></svg>
                     <div>Нет данных для разбора ответов.</div>
                 </div>
-
                 <div class="ap-row" th:each="question, stat : ${results.questionResults}">
-
                     <div style="display:flex;gap:12px;align-items:flex-start;min-width:0">
-
                         <span th:if="${question.isCorrect}"
                               style="display:inline-flex;width:20px;height:20px;flex-shrink:0;overflow:hidden;color:#16a34a;margin-top:2px">
                             <svg th:replace="~{fragments/icons :: i-check}"></svg>
                         </span>
-
                         <span th:unless="${question.isCorrect}"
                               style="display:inline-flex;width:20px;height:20px;flex-shrink:0;overflow:hidden;color:#dc2626;margin-top:2px">
                             <svg th:replace="~{fragments/icons :: i-x}"></svg>
                         </span>
-
                         <div style="min-width:0">
                             <div class="ap-title"
                                  th:text="${stat.count} + '. ' + ${question.questionText}">1. Текст вопроса</div>
-
                             <div class="ap-meta">
                                 <span>Ваш ответ:</span>
                                 <span th:text="${#strings.isEmpty(question.chosenAnswerText)}
                                                ? 'Ответ не предоставлен'
                                                : question.chosenAnswerText">Вариант</span>
                             </div>
-
                             <div class="ap-meta" th:unless="${question.isCorrect}">
                                 <span>Правильный:</span>
                                 <span th:text="${#strings.isEmpty(question.correctAnswerText)}
@@ -124,21 +94,15 @@
                                                : question.correctAnswerText">Вариант</span>
                             </div>
                         </div>
-
                     </div>
 
                     <div>
                         <span class="ap-tag ap-ok" th:if="${question.isCorrect}">Верно</span>
                         <span class="ap-tag ap-bad" th:unless="${question.isCorrect}">Ошибка</span>
                     </div>
-
                 </div>
-
             </div>
-
         </div>
-
-        <!-- Действия -->
         <nav class="ap-cluster" style="margin-top:24px" aria-label="Дальнейшие действия">
             <a th:href="@{/tester/dashboard}" class="ap-btn ap-btn-outline">
                 <svg th:replace="~{fragments/icons :: i-dashboard}"></svg>
@@ -153,11 +117,8 @@
                 Другие тесты
             </a>
         </nav>
-
     </main>
-
 </div>
-
 <script th:src="@{/js/assesspro-ui.js}"></script>
 <script th:src="@{/js/notifications.js}"></script>
 </body>

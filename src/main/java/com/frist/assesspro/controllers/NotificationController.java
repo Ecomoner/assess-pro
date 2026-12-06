@@ -47,4 +47,12 @@ public class NotificationController {
         notificationService.deleteReadNotifications(userId);
         return ResponseEntity.ok().build();
     }
+
+    /** Отметить все непрочитанные прочитанными (кнопка «Очистить» в панели). */
+    @PostMapping("/read-all")
+    public ResponseEntity<Void> markAllAsRead(@AuthenticationPrincipal UserDetails userDetails) {
+        Long userId = userService.getUserIdByUsername(userDetails.getUsername());
+        notificationService.markAllAsRead(userId);
+        return ResponseEntity.noContent().build();
+    }
 }

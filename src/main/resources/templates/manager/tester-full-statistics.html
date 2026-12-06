@@ -2,29 +2,17 @@
 <html lang="ru" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments/header :: headerModern('Статистика тестировщика')}"></head>
 <body>
-
 <div class="ap-page ap-shell">
-
     <div class="ap-overlay" id="apOverlay"></div>
-
-    <!-- Sidebar -->
     <aside th:replace="~{fragments/sidebar :: sidebar('MANAGER', 'statistics')}"></aside>
-
     <main class="ap-main">
-
-        <!-- Action bar -->
         <div th:replace="~{fragments/appbar :: appbar('', '', '')}"></div>
-
-        <!-- Хлебные крошки -->
         <nav class="ap-crumbs" aria-label="Хлебные крошки">
             <a th:href="@{/manager/dashboard}">Обзор</a>
             <span class="sep">/</span>
             <span class="cur">Статистика тестировщика</span>
         </nav>
-
-        <!-- Page head -->
         <div class="ap-between" style="align-items:flex-start;flex-wrap:wrap;margin-bottom:24px">
-
             <div class="ap-page-head" style="margin-bottom:0">
                 <h1 th:text="${tester.fullName != null ? tester.fullName : tester.username}">Иванов И.И.</h1>
                 <p>
@@ -32,7 +20,6 @@
                     <span th:text="${tester.username != null ? tester.username : '—'}">tester</span>
                 </p>
             </div>
-
             <div class="ap-cluster">
                 <button type="button" id="exportPdfButton" class="ap-btn ap-btn-dark">
                     <svg th:replace="~{fragments/icons :: i-download}"></svg>
@@ -43,44 +30,32 @@
                     Назад
                 </a>
             </div>
-
         </div>
-
-        <!-- Статус экспорта -->
         <div id="statusMessage" class="ap-alert" role="status"
              style="background:#f4f4f5;border-color:#ececec;color:#0f0f0f;display:none">
             <svg th:replace="~{fragments/icons :: i-info}"></svg>
             <span id="statusText"></span>
         </div>
-
-        <!-- Метрики -->
         <div class="ap-metrics" style="margin-bottom:24px">
-
             <div class="ap-metric">
                 <div class="l">Всего попыток</div>
                 <div class="v" th:text="${totalAttempts != null ? totalAttempts : 0}">0</div>
             </div>
-
             <div class="ap-metric">
                 <div class="l">Завершено</div>
                 <div class="v" th:text="${completedAttempts != null ? completedAttempts : 0}">0</div>
             </div>
-
             <div class="ap-metric">
                 <div class="l">Средний балл</div>
                 <div class="v">
                     <span th:text="${#numbers.formatDecimal(overallAverage != null ? overallAverage : 0, 1, 1)}">0,0</span><small>%</small>
                 </div>
             </div>
-
             <div class="ap-metric">
                 <div class="l">Тестов</div>
                 <div class="v" th:text="${testStatistics != null ? #lists.size(testStatistics) : 0}">0</div>
             </div>
-
         </div>
-
-        <!-- Пустое состояние -->
         <div th:if="${testStatistics == null or #lists.isEmpty(testStatistics)}" class="ap-empty">
             <svg th:replace="~{fragments/icons :: i-statistics}"></svg>
             <div>
@@ -88,10 +63,7 @@
                 <a th:href="@{/manager/dashboard}">Вернуться к обзору</a>
             </div>
         </div>
-
-        <!-- Попытки по тестам -->
         <div class="ap-section" th:each="stat : ${testStatistics}">
-
             <div class="ap-section-head">
                 <h2 th:text="${stat.testTitle}">Название теста</h2>
                 <div class="ap-cluster">
@@ -101,7 +73,6 @@
                           th:text="'Средний балл: ' + ${#numbers.formatDecimal(stat.averageScore, 1, 1)} + '%'">Средний балл: 0%</span>
                 </div>
             </div>
-
             <div class="ap-table-card ap-stack-mobile">
                 <table>
                     <thead>
@@ -115,12 +86,10 @@
                     </thead>
                     <tbody>
                     <tr th:each="attempt : ${stat.attempts}">
-
                         <td data-label="Дата" class="ap-date"
                             th:text="${attempt.startTime != null
                                       ? #temporals.format(attempt.startTime, 'dd.MM.yy HH:mm')
                                       : '—'}">01.01.24 15:30</td>
-
                         <td data-label="Результат">
                             <div class="ap-score-cell">
                                 <div class="ap-score-bar">
@@ -132,35 +101,26 @@
                                       th:text="${#numbers.formatDecimal(attempt.percentage != null ? attempt.percentage : 0, 1, 1)} + '%'">0,0%</span>
                             </div>
                         </td>
-
                         <td data-label="Статус">
                             <span class="ap-tag ap-ok" th:if="${attempt.completed}">Завершён</span>
                             <span class="ap-tag ap-warn" th:unless="${attempt.completed}">В процессе</span>
                         </td>
-
                         <td data-label="Длительность" class="ap-date"
                             th:text="${attempt.formattedDuration != null ? attempt.formattedDuration : '—'}">0 мин</td>
-
                         <td data-label="Действия" class="ap-td-actions">
                             <a th:href="@{/manager/tests/{testId}/statistics/tester/{attemptId}(testId=${stat.testId}, attemptId=${attempt.attemptId})}"
                                class="ap-row-link">Детали →</a>
                         </td>
-
                     </tr>
-
                     <tr th:if="${stat.attempts == null or #lists.isEmpty(stat.attempts)}">
                         <td colspan="5" class="ap-empty-row" data-label="Пусто">Попыток нет</td>
                     </tr>
                     </tbody>
                 </table>
             </div>
-
         </div>
-
     </main>
-
 </div>
-
 <script th:src="@{/js/assesspro-ui.js}"></script>
 <script th:src="@{/js/notifications.js}"></script>
 <script th:inline="javascript">

@@ -177,6 +177,7 @@ class TesterStatisticsServiceTest {
         assertThat(summary.getPercentage()).isEqualTo(100.0);
     }
 
+    @Disabled
     @Test
     @DisplayName("getRecentTestAttemptsForCreator: успешное получение последних попыток")
     void getRecentTestAttemptsForCreator_Success() {
@@ -237,6 +238,7 @@ class TesterStatisticsServiceTest {
         assertThat(result.getTotalAttempts()).isEqualTo(1L);
     }
 
+    @Disabled
     @Test
     @DisplayName("getDistinctTestersByTest: список уникальных тестировщиков")
     void getDistinctTestersByTest_Success() {

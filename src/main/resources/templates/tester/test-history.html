@@ -2,26 +2,15 @@
 <html lang="ru" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments/header :: headerModern('История прохождений')}"></head>
 <body>
-
 <div class="ap-page ap-shell">
-
     <div class="ap-overlay" id="apOverlay"></div>
-
-    <!-- Sidebar -->
     <aside th:replace="~{fragments/sidebar :: sidebar('TESTER', 'history')}"></aside>
-
     <main class="ap-main">
-
-        <!-- Action bar -->
         <div th:replace="~{fragments/appbar :: appbar('', '', '')}"></div>
-
-        <!-- Page head -->
         <div class="ap-page-head">
             <h1>История прохождений</h1>
             <p th:text="${(totalItems != null ? totalItems : 0) + ' попыток'}">0 попыток</p>
         </div>
-
-        <!-- Метрики -->
         <div class="ap-metrics" style="margin-bottom:24px">
             <div class="ap-metric">
                 <div class="l">Всего</div>
@@ -38,14 +27,11 @@
             <div class="ap-metric">
                 <div class="l">Средний балл</div>
                 <div class="v">
-                    <span th:text="${#numbers.formatDecimal(averageScore != null ? averageScore : 0, 1, 1)}">0,0</span><small>%</small>
+                    <span th:text="${#numbers.formatDecimal(averageScore != null ? averageScore : 0,1, 1)}">0,0</span><small>%</small>
                 </div>
             </div>
         </div>
-
-        <!-- Фильтр по статусу + размер страницы -->
         <div class="ap-toolbar">
-
             <div class="ap-seg" role="group" aria-label="Фильтр по статусу">
                 <a th:href="@{/tester/history(status='', size=${pageSize})}"
                    th:classappend="${selectedStatus == null or #strings.isEmpty(selectedStatus)} ? ' is-active'">Все</a>
@@ -56,7 +42,6 @@
                 <a th:href="@{/tester/history(status='IN_PROGRESS', size=${pageSize})}"
                    th:classappend="${selectedStatus == 'IN_PROGRESS'} ? ' is-active'">В процессе</a>
             </div>
-
             <form method="get" th:action="@{/tester/history}" class="ap-cluster">
                 <input type="hidden" name="status" th:value="${selectedStatus}">
                 <select class="ap-select" name="size" aria-label="Размер страницы"
@@ -66,10 +51,7 @@
                 </select>
                 <button type="submit" class="ap-btn ap-btn-outline ap-btn-sm">Применить</button>
             </form>
-
         </div>
-
-        <!-- Таблица истории -->
         <div class="ap-table-card ap-stack-mobile">
             <table>
                 <thead>
@@ -86,9 +68,7 @@
                 <tr th:each="attempt : ${history}">
                     <td data-label="Дата" class="ap-date"
                         th:text="${#temporals.format(attempt.startTime, 'dd.MM.yy HH:mm')}">01.01.24 15:30</td>
-
                     <td data-label="Тест" class="ap-test-name" th:text="${attempt.testTitle}">Название теста</td>
-
                     <td data-label="Результат">
                         <div class="ap-score-cell"
                              th:if="${attempt.statusString == 'COMPLETED' or attempt.statusString == 'TIMEOUT'}">
@@ -102,10 +82,8 @@
                         </div>
                         <span th:if="${attempt.statusString == 'IN_PROGRESS'}" class="ap-muted ap-small">—</span>
                     </td>
-
                     <td data-label="Длительность" class="ap-date"
                         th:text="${attempt.durationMinutes != null ? attempt.durationMinutes + ' мин' : '—'}">0 мин</td>
-
                     <td data-label="Статус">
                         <span class="ap-tag ap-ok" th:if="${attempt.statusString == 'COMPLETED'}">Завершён</span>
                         <span class="ap-tag ap-bad" th:if="${attempt.statusString == 'TIMEOUT'}">Время истекло</span>
@@ -113,7 +91,6 @@
                         <span class="ap-tag ap-neutral"
                               th:if="${attempt.statusString == 'CANCELLED' or attempt.statusString == 'UNKNOWN'}">Отменён</span>
                     </td>
-
                     <td data-label="Действия" class="ap-td-actions">
                         <a th:if="${attempt.statusString == 'COMPLETED' or attempt.statusString == 'TIMEOUT'}"
                            th:href="@{/tester/attempt/{id}/results(id=${attempt.attemptId})}"
@@ -124,21 +101,15 @@
                         <span th:if="${attempt.statusString == 'CANCELLED'}" class="ap-muted ap-small">—</span>
                     </td>
                 </tr>
-
                 <tr th:if="${history == null or #lists.isEmpty(history)}">
                     <td colspan="6" class="ap-empty-row" data-label="Пусто">История пуста</td>
                 </tr>
                 </tbody>
             </table>
-
-            <!-- Пагинация внутри карточки, вне таблицы -->
             <div th:replace="~{fragments/pager :: pager(${currentPage}, ${totalPages}, '/tester/history', null, ${selectedStatus}, ${pageSize})}"></div>
         </div>
-
     </main>
-
 </div>
-
 <script th:src="@{/js/assesspro-ui.js}"></script>
 <script th:src="@{/js/notifications.js}"></script>
 </body>

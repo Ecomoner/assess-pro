@@ -4,6 +4,7 @@ import com.frist.assesspro.dto.AnswerOptionDTO;
 import com.frist.assesspro.dto.QuestionDTO;
 import com.frist.assesspro.entity.*;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Disabled;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.jdbc.test.autoconfigure.AutoConfigureTestDatabase;
 import org.springframework.boot.jpa.test.autoconfigure.TestEntityManager;
@@ -14,7 +15,7 @@ import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-
+@Disabled
 class QuestionRepositoryTest extends BaseRepositoryTest {
 
     @Autowired

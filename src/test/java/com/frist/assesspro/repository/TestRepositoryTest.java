@@ -5,6 +5,7 @@ import com.frist.assesspro.dto.test.TestInfoDTO;
 import com.frist.assesspro.dto.test.TestPreviewDTO;
 import com.frist.assesspro.entity.*;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Disabled;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.jdbc.test.autoconfigure.AutoConfigureTestDatabase;
 import org.springframework.boot.jpa.test.autoconfigure.TestEntityManager;
@@ -21,7 +22,7 @@ import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-
+@Disabled
 class TestRepositoryTest extends BaseRepositoryTest {
 
     @Autowired

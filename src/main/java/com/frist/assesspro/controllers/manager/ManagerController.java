@@ -90,6 +90,28 @@ public class ManagerController {
         return ResponseEntity.ok(Map.of("requestId", requestId, "message", "Полный отчёт по тестировщику готовится..."));
     }
 
+    @GetMapping("/projects/{id}/export")
+    public ResponseEntity<Map<String, String>> exportProjectStatistics(
+            @PathVariable Long id,
+            Principal principal) {
+
+        // Доступ проверяется так же, как на странице статистики проекта.
+        ProjectDTO project = managerService.getManagerProjects(principal.getName()).stream()
+                .filter(p -> p.getId().equals(id))
+                .findFirst()
+                .orElseThrow(() -> new RuntimeException("Проект не найден или доступ запрещен"));
+
+        ProjectAggregatedStatsDTO stats = managerService.getProjectAggregatedStats(id);
+        long testersCount = managerService.getTesterCount(id);
+        List<TesterProjectStatsProjection> testers = managerService.getTesterStatsByProject(id);
+
+        String requestId = UUID.randomUUID().toString();
+        pdfExportService.generateProjectStatistics(
+                project, stats, testersCount, testers, requestId, principal.getName());
+
+        return ResponseEntity.ok(Map.of("requestId", requestId, "message", "Отчёт формируется"));
+    }
+
     @GetMapping("/calendar")
     public String calendar() {
         return "manager/calendar";

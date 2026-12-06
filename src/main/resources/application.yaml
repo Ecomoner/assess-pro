@@ -4,6 +4,9 @@ spring:
   validation:
     enabled: true
   cache:
+    # Объявляем имена явно: Caffeine создаёт кэш при первом обращении, но
+    # явный список нужен, чтобы инвалидация из кода работала предсказуемо.
+    cache-names: publishedTests,activeCategories,testerStatistics,creatorStats
     type: caffeine
     caffeine:
       spec: maximumSize=100,expireAfterWrite=10m

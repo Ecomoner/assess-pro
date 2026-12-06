@@ -110,9 +110,8 @@ public class ManagerService {
     @Transactional(readOnly = true)
     public TestSummaryDTO getFilteredTestSummary(Long testId, String managerUsername) {
         Set<Long> testerIds = getManagerTestersIds(managerUsername);
-        List<TestAttempt> attempts = testAttemptRepository.findByTestId(testId).stream()
-                .filter(a -> testerIds.contains(a.getUser().getId()))
-                .collect(Collectors.toList());
+        // Сводка считается в БД по набору тестировщиков менеджера; загрузка
+        // попыток теста здесь была лишней и её результат не использовался.
         return testerStatisticsService.getFilteredTestSummary(testId, testerIds);
     }
 

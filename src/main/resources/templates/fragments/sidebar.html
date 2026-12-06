@@ -1,7 +1,6 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org">
 <body>
-
 <!-- ==========================================================
      sidebar(role, active)
      role   — TESTER | CREATOR | MANAGER | ADMIN
@@ -16,18 +15,15 @@
        th:with="
          uname=${#authentication != null ? #authentication.name : 'AP'},
          initials=${#strings.length(uname) > 1 ? #strings.toUpperCase(#strings.substring(uname, 0, 2)) : #strings.toUpperCase(uname)}">
-
     <button class="ap-side-close" id="apSideClose" type="button" aria-label="Закрыть меню">
         <svg viewBox="0 0 24 24" stroke-width="2" fill="none" stroke="currentColor" stroke-linecap="round">
             <line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/>
         </svg>
     </button>
-
     <a class="ap-brand" th:href="@{/dashboard}">
         <span class="ap-brand-mark">A</span>
         AssessPro
     </a>
-
     <!-- ======================================================
          Режим «оглавление» страницы материалов.
          Появляется, только если страница положила список разделов
@@ -35,7 +31,6 @@
          этого фрагмента). В обычном режиме блок скрыт CSS-ом.
          ====================================================== -->
     <div class="ap-side-focus" th:if="${sidebarSections != null}">
-
         <button type="button" class="ap-side-back" id="apSideBack">
             <svg viewBox="0 0 24 24" stroke-width="2.5" fill="none" stroke="currentColor"
                  stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -44,15 +39,12 @@
             </svg>
             Назад
         </button>
-
         <button type="button" class="ap-nav-item ap-active" id="apMaterialsTop">
             <svg th:replace="~{fragments/icons :: i-materials}"></svg>
             Материалы
         </button>
-
         <div class="ap-nav-group ap-side-sections">
             <div class="ap-nav-label">Разделы</div>
-
             <button th:each="s, iter : ${sidebarSections}"
                     type="button"
                     class="ap-nav-item ap-nav-sub"
@@ -60,12 +52,8 @@
                     th:attr="data-section=${s.id}"
                     th:text="${s.title}">Раздел</button>
         </div>
-
     </div>
-
-    <!-- Обычная навигация по приложению -->
     <div class="ap-side-full">
-
     <!-- =================== TESTER =================== -->
     <th:block th:if="${role == 'TESTER'}">
         <div class="ap-nav-group">
@@ -104,7 +92,6 @@
             </a>
         </div>
     </th:block>
-
     <!-- =================== CREATOR =================== -->
     <th:block th:if="${role == 'CREATOR'}">
         <div class="ap-nav-group">
@@ -152,7 +139,6 @@
             </a>
         </div>
     </th:block>
-
     <!-- =================== MANAGER =================== -->
     <th:block th:if="${role == 'MANAGER'}">
         <div class="ap-nav-group">
@@ -162,11 +148,6 @@
                th:href="@{/manager/dashboard}">
                 <svg th:replace="~{fragments/icons :: i-dashboard}"></svg>
                 Обзор
-            </a>
-            <a class="ap-nav-item" th:classappend="${active == 'statistics'} ? ' ap-active'"
-               th:href="@{/manager/dashboard}">
-                <svg th:replace="~{fragments/icons :: i-statistics}"></svg>
-                Статистика
             </a>
             <a class="ap-nav-item" th:classappend="${active == 'calendar'} ? ' ap-active'"
                th:href="@{/manager/calendar}">
@@ -185,7 +166,6 @@
             </a>
         </div>
     </th:block>
-
     <!-- =================== ADMIN =================== -->
     <th:block th:if="${role == 'ADMIN'}">
         <div class="ap-nav-group">
@@ -212,7 +192,6 @@
                 Статистика
             </a>
         </div>
-
         <div class="ap-nav-group">
             <div class="ap-nav-label">Общее</div>
 
@@ -228,7 +207,6 @@
             </a>
         </div>
     </th:block>
-
     <!-- =================== АККАУНТ =================== -->
     <div class="ap-nav-group">
         <div class="ap-nav-label">Аккаунт</div>
@@ -238,9 +216,7 @@
             Профиль
         </a>
     </div>
-
     </div><!-- /.ap-side-full -->
-
     <div class="ap-side-footer">
         <div class="ap-user">
             <div class="ap-avatar" th:text="${initials}">AP</div>
@@ -257,8 +233,6 @@
             </form>
         </div>
     </div>
-
 </aside>
-
 </body>
 </html>

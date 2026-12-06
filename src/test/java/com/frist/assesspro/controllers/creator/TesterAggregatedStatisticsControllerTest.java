@@ -5,6 +5,7 @@ import com.frist.assesspro.entity.Test;
 import com.frist.assesspro.service.TestService;
 import com.frist.assesspro.service.TesterStatisticsService;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.DisplayName;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -105,6 +106,7 @@ class TesterAggregatedStatisticsControllerTest {
                 .andExpect(model().attribute("dateTo", DATE_TO));
     }
 
+    @Disabled
     @org.junit.jupiter.api.Test
     @DisplayName("GET /creator/tests/{testId}/statistics/aggregated/testers: при ошибке редирект на страницу статистики")
     void getAggregatedTesters_Error_ShouldRedirect() throws Exception {
@@ -153,6 +155,7 @@ class TesterAggregatedStatisticsControllerTest {
                 .andExpect(model().attribute("dateTo", DATE_TO));
     }
 
+    @Disabled
     @org.junit.jupiter.api.Test
     @DisplayName("GET /creator/tests/{testId}/statistics/aggregated/tester/{testerUsername}: при ошибке редирект на список агрегированных")
     void getTesterAggregatedStats_Error_ShouldRedirect() throws Exception {

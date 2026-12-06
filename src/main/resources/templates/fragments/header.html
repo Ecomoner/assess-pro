@@ -1,6 +1,5 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org">
-
 <!-- ============================================
      headerModern(title) — единственная шапка проекта.
 
@@ -13,14 +12,12 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="theme-color" content="#fafafa">
     <title th:text="${title}"></title>
-
     <!-- CSRF-токен для JS (fetch / jQuery / htmx / динамические формы).
          Пока CSRF на сервере выключен, content будет пустым и js/csrf.js
          просто ничего не сделает. -->
     <meta name="_csrf" th:content="${_csrf?.token}">
     <meta name="_csrf_header" th:content="${_csrf?.headerName}">
     <meta name="_csrf_parameter" th:content="${_csrf?.parameterName}">
-
     <!--
         Внешние библиотеки намеренно НЕ подключаются:
         - htmx не используется (нет ни одного hx-*), а unpkg.com не резолвится
@@ -42,15 +39,16 @@
         <link rel="stylesheet"
               href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
     </noscript>
-
     <!-- CSRF-обвязка. Намеренно БЕЗ defer: классические скрипты из body
          выполняются раньше deferred-скриптов из head, и тогда первый же
          fetch на странице ушёл бы без токена. Файл локальный и крошечный,
          блокировка парсинга незаметна. -->
     <script th:src="@{/js/csrf.js}"></script>
-
-    <!-- Новый CSS -->
-    <link th:href="@{/css/assesspro-ui.css}" rel="stylesheet">
+    <!-- Новый CSS.
+         Параметр версии обязателен: без него браузер держит старую копию
+         в кэше и правки вёрстки не видны до ручной очистки кэша.
+         ${staticVersion} задаётся StaticVersionAdvice. -->
+    <link th:href="@{/css/assesspro-ui.css(v=${staticVersion})}" rel="stylesheet">
 </head>
 
 </html>

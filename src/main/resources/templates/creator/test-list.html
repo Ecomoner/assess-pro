@@ -122,6 +122,13 @@
                         </a>
 
                         <a th:if="${ownershipMap[test.id] == true}"
+                           th:href="@{/creator/tests/{testId}/statistics/testers(testId=${test.id})}"
+                           class="ap-btn ap-btn-icon ap-btn-sm"
+                           title="Статистика теста" aria-label="Статистика теста">
+                            <svg th:replace="~{fragments/icons :: i-statistics}"></svg>
+                        </a>
+
+                        <a th:if="${ownershipMap[test.id] == true}"
                            th:href="@{/creator/tests/edit/{id}(id=${test.id})}"
                            class="ap-btn ap-btn-icon ap-btn-sm"
                            title="Изменить" aria-label="Изменить">

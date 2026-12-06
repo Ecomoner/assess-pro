@@ -2,16 +2,9 @@
 <html lang="ru" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments/header :: headerModern('Тесты')}"></head>
 <body>
-
 <div class="ap-page ap-shell">
-
     <div class="ap-overlay" id="apOverlay"></div>
-
-    <!-- Sidebar -->
     <aside th:replace="~{fragments/sidebar :: sidebar('TESTER', 'catalog')}"></aside>
-
-    <!-- Одна разметка для двух маршрутов: тесты категории и общий список.
-         baseUrl пагинатора и наличие формы поиска зависят от того, задан ли categoryId. -->
     <main class="ap-main"
           th:with="
             inCategory=${categoryId != null},
@@ -20,26 +13,17 @@
                         : 'Все тесты'},
             totalCount=${totalItems != null ? totalItems : 0},
             baseUrl=${categoryId != null ? '/tester/catalog/category/' + categoryId : '/tester/tests'}">
-
-        <!-- Action bar -->
         <div th:replace="~{fragments/appbar :: appbar('Поиск тестов...', '/tester/tests', 'search')}"></div>
-
-        <!-- Хлебные крошки -->
         <nav class="ap-crumbs" aria-label="Хлебные крошки">
             <a th:href="@{/tester/catalog}">Каталог</a>
             <span class="sep">/</span>
             <span class="cur" th:text="${pageTitle}">Все тесты</span>
         </nav>
-
-        <!-- Page head -->
         <div class="ap-page-head">
             <h1 th:text="${pageTitle}">Все тесты</h1>
             <p th:text="${totalCount + ' тестов'}">0 тестов</p>
         </div>
-
-        <!-- Форма поиска: только для страницы категории -->
         <div th:if="${inCategory}" class="ap-toolbar">
-
             <form class="ap-search" method="get" role="search"
                   th:action="@{/tester/catalog/category/{categoryId}(categoryId=${categoryId})}">
                 <svg th:replace="~{fragments/icons :: i-search}"></svg>
@@ -48,44 +32,31 @@
                        aria-label="Поиск тестов в категории"
                        th:value="${searchTerm != null ? searchTerm : ''}">
             </form>
-
             <div class="ap-cluster">
                 <span class="ap-tag ap-neutral" th:text="${totalCount + ' тестов'}">0 тестов</span>
             </div>
-
         </div>
-
-        <!-- Тесты -->
         <div th:if="${tests != null and !tests.isEmpty()}" class="ap-active-list">
-
             <div th:each="test : ${tests}" class="ap-active-card">
-
                 <div class="ap-active-top">
                     <div class="ap-active-title" th:text="${test.title}">Название теста</div>
                 </div>
-
                 <div class="ap-active-meta">
                     <span th:text="${(test.questionCount != null ? test.questionCount : 0) + ' вопросов'}">0 вопросов</span>
                     <span th:if="${test.timeLimitMinutes != null and test.timeLimitMinutes > 0}"
                           th:text="${'· ' + test.timeLimitMinutes + ' мин'}">· 30 мин</span>
                 </div>
-
                 <p class="ap-small ap-muted"
                    th:text="${#strings.isEmpty(test.description) ? 'Нет описания' : #strings.abbreviate(test.description, 90)}">
                     Описание теста
                 </p>
-
                 <a th:href="@{/tester/test/{testId}/start(testId=${test.id})}"
                    class="ap-btn ap-btn-dark ap-btn-full" style="margin-top:auto">
                     <svg th:replace="~{fragments/icons :: i-play}"></svg>
                     Начать
                 </a>
-
             </div>
-
         </div>
-
-        <!-- Пустое состояние -->
         <div th:if="${tests == null or tests.isEmpty()}" class="ap-empty">
             <svg th:replace="~{fragments/icons :: i-tests}"></svg>
             <div th:if="${inCategory}">
@@ -97,12 +68,8 @@
                 <a th:href="@{/tester/catalog}">К категориям</a>
             </div>
         </div>
-
-        <!-- Пагинация -->
         <div th:replace="~{fragments/pager :: pager(${currentPage}, ${totalPages}, ${baseUrl}, ${searchTerm}, null, ${pageSize})}"></div>
-
     </main>
-
 </div>
 
 <script th:src="@{/js/assesspro-ui.js}"></script>

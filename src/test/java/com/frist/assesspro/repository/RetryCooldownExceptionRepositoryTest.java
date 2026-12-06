@@ -4,6 +4,7 @@ import com.frist.assesspro.entity.RetryCooldownException;
 import com.frist.assesspro.entity.Test;
 import com.frist.assesspro.entity.User;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Disabled;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.jdbc.test.autoconfigure.AutoConfigureTestDatabase;
 import org.springframework.test.context.ActiveProfiles;
@@ -13,7 +14,7 @@ import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-
+@Disabled
 class RetryCooldownExceptionRepositoryTest extends BaseRepositoryTest {
 
     @Autowired

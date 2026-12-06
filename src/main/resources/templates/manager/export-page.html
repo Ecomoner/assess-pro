@@ -2,47 +2,29 @@
 <html lang="ru" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments/header :: headerModern('Экспорт статистики')}"></head>
 <body>
-
 <div class="ap-page ap-shell">
-
     <div class="ap-overlay" id="apOverlay"></div>
-
-    <!-- Sidebar -->
     <aside th:replace="~{fragments/sidebar :: sidebar('MANAGER', 'statistics')}"></aside>
-
     <main class="ap-main">
-
-        <!-- Action bar -->
         <div th:replace="~{fragments/appbar :: appbar('', '', '')}"></div>
-
-        <!-- Хлебные крошки -->
         <nav class="ap-crumbs" aria-label="Хлебные крошки">
             <a th:href="@{/manager/dashboard}">Обзор</a>
             <span class="sep">/</span>
             <span class="cur">Экспорт</span>
         </nav>
-
-        <!-- Page head -->
         <div class="ap-page-head">
             <h1 th:text="'Экспорт статистики: ' + ${test.title}">Экспорт статистики</h1>
             <p>Выберите параметры отчёта и сформируйте PDF</p>
         </div>
-
         <div class="ap-card" style="max-width:760px">
-
             <div class="ap-card-head">
                 <h3>Параметры отчёта</h3>
             </div>
-
             <div class="ap-card-body" style="padding:20px 22px 22px">
-
                 <form id="exportForm"
                       th:action="@{/manager/tests/{testId}/statistics/export(testId=${test.id})}"
                       method="post">
-
                     <div class="ap-form-grid">
-
-                        <!-- Тестировщик -->
                         <div class="ap-field">
                             <label class="ap-label" for="exportTesterUsername">Тестировщик</label>
                             <select class="ap-select" id="exportTesterUsername" name="testerUsername">
@@ -53,8 +35,6 @@
                                 </option>
                             </select>
                         </div>
-
-                        <!-- Категория -->
                         <div class="ap-field">
                             <label class="ap-label" for="exportCategoryId">Категория</label>
                             <select class="ap-select" id="exportCategoryId" name="categoryId">
@@ -65,20 +45,14 @@
                                 </option>
                             </select>
                         </div>
-
-                        <!-- Дата с -->
                         <div class="ap-field">
                             <label class="ap-label" for="exportDateFrom">Дата с</label>
                             <input type="date" class="ap-input" id="exportDateFrom" name="dateFrom">
                         </div>
-
-                        <!-- Дата по -->
                         <div class="ap-field">
                             <label class="ap-label" for="exportDateTo">Дата по</label>
                             <input type="date" class="ap-input" id="exportDateTo" name="dateTo">
                         </div>
-
-                        <!-- Включить в отчёт -->
                         <div class="ap-field ap-span-2">
                             <span class="ap-label">Включить в отчет</span>
                             <div class="ap-cluster" style="gap:20px">
@@ -94,8 +68,6 @@
                                 </label>
                             </div>
                         </div>
-
-                        <!-- Статусное сообщение -->
                         <div class="ap-span-2">
                             <div id="statusMessage" class="ap-alert" role="status"
                                  style="background:#f4f4f5;border-color:#ececec;color:#0f0f0f;margin-bottom:0;display:none">
@@ -103,8 +75,6 @@
                                 <span id="statusText"></span>
                             </div>
                         </div>
-
-                        <!-- Действия -->
                         <div class="ap-span-2">
                             <hr>
                             <div class="ap-cluster">
@@ -118,19 +88,12 @@
                                 </a>
                             </div>
                         </div>
-
                     </div>
-
                 </form>
-
             </div>
-
         </div>
-
     </main>
-
 </div>
-
 <script th:src="@{/js/assesspro-ui.js}"></script>
 <script th:src="@{/js/notifications.js}"></script>
 <script>

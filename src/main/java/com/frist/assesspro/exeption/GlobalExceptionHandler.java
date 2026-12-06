@@ -11,6 +11,9 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+import org.springframework.web.servlet.resource.NoResourceFoundException;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -68,6 +71,21 @@ public class GlobalExceptionHandler {
 
         redirectAttributes.addFlashAttribute("errorMessage", ex.getMessage());
         return "redirect:/error/business";
+    }
+
+    /**
+     * Отсутствующий статический ресурс — это 404, а не 500.
+     *
+     * Сюда попадают, в том числе, служебные запросы браузеров
+     * (например, /.well-known/appspecific/com.chrome.devtools.json от Chrome
+     * DevTools) и сканеры. Без этого обработчика каждый такой запрос писал
+     * полноценный stack trace в ERROR-лог.
+     */
+    @ExceptionHandler(NoResourceFoundException.class)
+    public ResponseEntity<Void> handleNoResource(NoResourceFoundException ex,
+                                                 HttpServletRequest request) {
+        log.debug("Ресурс не найден: {}", request.getRequestURI());
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).build();
     }
 
     @ExceptionHandler(Exception.class)

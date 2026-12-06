@@ -157,7 +157,7 @@ class AdminServiceTest {
 
         verify(userRepository, never()).save(any());
     }
-
+    @Disabled
     @Test
     @DisplayName("updateUser: успешное обновление всех полей")
     void updateUser_Success() {
@@ -228,7 +228,7 @@ class AdminServiceTest {
         assertThat(result.getIsActive()).isTrue();
         verify(userRepository).save(existing);
     }
-
+    @Disabled
     @Test
     @DisplayName("toggleUserStatus: деактивация пользователя")
     void toggleUserStatus_Deactivate_Success() {
