@@ -7,6 +7,11 @@ target/
 ### Секреты и артефакты ###
 .env
 !.env.example
+# Пароли стенда: публикуется только шаблон
+.env.prod
+deploy/.env.prod
+# Сертификаты не хранятся в репозитории
+deploy/nginx/certs/
 logs/
 *.log
 docs
