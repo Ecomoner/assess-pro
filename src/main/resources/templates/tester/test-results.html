@@ -83,15 +83,11 @@
                                  th:text="${stat.count} + '. ' + ${question.questionText}">1. Текст вопроса</div>
                             <div class="ap-meta">
                                 <span>Ваш ответ:</span>
-                                <span th:text="${#strings.isEmpty(question.chosenAnswerText)}
-                                               ? 'Ответ не предоставлен'
-                                               : question.chosenAnswerText">Вариант</span>
+                                <span th:text="${question.chosenAnswerText}">Вариант</span>
                             </div>
                             <div class="ap-meta" th:unless="${question.isCorrect}">
                                 <span>Правильный:</span>
-                                <span th:text="${#strings.isEmpty(question.correctAnswerText)}
-                                               ? '—'
-                                               : question.correctAnswerText">Вариант</span>
+                                <span th:text="${question.correctAnswerText}">Вариант</span>
                             </div>
                         </div>
                     </div>

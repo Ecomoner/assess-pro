@@ -505,9 +505,18 @@ public class TestPassingService {
 
 
         TestResultsDTO dto = new TestResultsDTO();
+        // Пересдача назначается один раз: если тестировщик уже завершил
+        // попытку по пересдачному тесту, повторно предлагать её не нужно.
+        boolean retakeAlreadyFinished = test.getRetakeTest() != null
+                && (testAttemptRepository.existsByTestIdAndUserIdAndStatus(
+                        test.getRetakeTest().getId(), attempt.getUser().getId(), TestAttempt.AttemptStatus.COMPLETED)
+                    || testAttemptRepository.existsByTestIdAndUserIdAndStatus(
+                        test.getRetakeTest().getId(), attempt.getUser().getId(), TestAttempt.AttemptStatus.TIMEOUT));
+
         if (test.getPassThresholdPercent() != null && test.getPassThresholdPercent() > 0
                 && test.getReTestOnFail() != null && test.getReTestOnFail()
-                && test.getRetakeTest() != null) {
+                && test.getRetakeTest() != null
+                && !retakeAlreadyFinished) {
             double percentage = (double) correctAnswers / totalQuestions * 100.0;
             if (percentage < test.getPassThresholdPercent()) {
                 dto.setBelowThreshold(true);

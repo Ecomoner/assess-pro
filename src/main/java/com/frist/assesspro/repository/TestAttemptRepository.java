@@ -87,6 +87,9 @@ public interface TestAttemptRepository extends JpaRepository<TestAttempt, Long> 
 
     long countByTestIdAndUserIdAndStatus(Long testId, Long userId, TestAttempt.AttemptStatus status);
 
+    /** Есть ли у пользователя попытка по тесту в указанном статусе. */
+    boolean existsByTestIdAndUserIdAndStatus(Long testId, Long userId, TestAttempt.AttemptStatus status);
+
     boolean existsByTestIdAndId(Long testId, Long attemptId);
 
     @Query("SELECT COUNT(ta) > 0 FROM TestAttempt ta " +
