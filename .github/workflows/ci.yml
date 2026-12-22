@@ -49,14 +49,3 @@ jobs:
           docker tag assesspro:latest ${USERNAME}/assesspro:latest
           docker push ${USERNAME}/assesspro:latest
 
-      - name: Deploy to server
-        if: github.ref == 'refs/heads/master'
-        uses: appleboy/ssh-action@v1
-        with:
-          host: ${{ secrets.DEPLOY_HOST }}
-          username: ${{ secrets.DEPLOY_USER }}
-          key: ${{ secrets.DEPLOY_KEY }}
-          script: |
-            cd /opt/assesspro
-            docker compose pull
-            docker compose up -d

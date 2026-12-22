@@ -156,7 +156,7 @@ public class MaterialService {
                         .object(objectKey)
                         .stream(file.getInputStream(), file.getSize(), (long) -1) // partSize = -1 (значение по умолчанию)
                         .contentType("application/pdf")
-                        .checksum(Checksum.Algorithm.MD5)
+                        .checksum(Checksum.Algorithm.CRC32C)
                         .build()
         );
         log.info("Файл '{}' загружен в MinIO с ключом {}", originalFilename, objectKey);
@@ -333,7 +333,7 @@ public class MaterialService {
                         .object(objectKey)
                         .stream(file.getInputStream(), file.getSize(), (long)-1)
                         .contentType(contentType)
-                        .checksum(Checksum.Algorithm.MD5)
+                        .checksum(Checksum.Algorithm.CRC32C)
                         .build()
         );
 
