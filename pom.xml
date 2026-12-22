@@ -130,7 +130,10 @@
         <dependency>
             <groupId>io.minio</groupId>
             <artifactId>minio</artifactId>
-            <version>9.0.3</version>
+            <!-- 8.5.x: в 9.x SDK безусловно отправляет x-amz-checksum-algorithm
+                 в нижнем регистре ("crc32c"), а Garage сравнивает точно с
+                 "CRC32C" и отвечает 400 invalid checksum algorithm. -->
+            <version>8.5.17</version>
         </dependency>
         <dependency>
             <groupId>com.squareup.okhttp3</groupId>
